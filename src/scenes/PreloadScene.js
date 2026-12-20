@@ -6,10 +6,10 @@
  */
 
 import Phaser from 'phaser';
-import easternVillagePortraitUrl from '../assets/images/eastern_village_portrait.webp';
-import lagosMarketBackdropUrl from '../assets/images/lagos_market_sunset_backdrop.webp';
 import { ASSET_KEYS, GAME_CONFIG, PALETTE, SCENE_KEYS } from '../data/config.js';
+import { bakeMenuBackdrop, bakeWorldBackdrop } from '../systems/ArtBackdropFactory.js';
 import { bakeAllFoundationTextures } from '../systems/CrystalTextureFactory.js';
+import { ART_INK, drawIngredientOnCanvas } from '../ui/tileArt.js';
 
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -30,38 +30,12 @@ export class PreloadScene extends Phaser.Scene {
     }
 
     this._buildLoadingCanvas();
-
-    this.load.on('progress', (value) => {
-      const pct = Math.round(value * 100);
-      this._updateProgressBar(value, pct);
-    });
-
-    this.load.on('fileprogress', (file) => {
-      if (this._statusText && file?.key) {
-        const label =
-          file.key === ASSET_KEYS.MENU_BACKDROP
-            ? 'Lagos Market'
-            : file.key === ASSET_KEYS.VALLEY_PORTRAIT
-            ? 'Eastern Village'
-            : file.key.replace(/_/g, ' ');
-        this._statusText.setText(`Preparing ${label}...`);
-      }
-    });
-
-    this.load.on('loaderror', (file) => {
-      if (this._statusText && file?.key) {
-        this._statusText.setText(`Continuing without ${file.key}`);
-      }
-    });
-
-    // Eagerly load Lagos Market menu backdrop & Eastern Village starter portrait.
-    // Worlds 2-5 are fetched lazily via WorldAssetLoader when first visited.
-    this.load.image(ASSET_KEYS.MENU_BACKDROP, lagosMarketBackdropUrl);
-    this.load.image(ASSET_KEYS.VALLEY_PORTRAIT, easternVillagePortraitUrl);
   }
 
   create() {
-    // Bake crisp procedural feast tiles, obstacles, Mbe tortoise, and glow particles.
+    // Bake crisp procedural Nigerian craft backdrops, feast tiles, obstacles, and Mbe tortoise.
+    bakeMenuBackdrop(this);
+    bakeWorldBackdrop(this, ASSET_KEYS.VALLEY_PORTRAIT);
     bakeAllFoundationTextures(this);
     this._updateProgressBar(1, 100);
     if (this._statusText) {
@@ -102,69 +76,89 @@ export class PreloadScene extends Phaser.Scene {
     const cx = width / 2;
     const cy = height / 2;
 
-    // Warm Nigerian flag green to sunset earth gradient
+    // Warm flat print earth & green craft backdrop with paper frame
     const bg = this.add.graphics();
-    bg.fillGradientStyle(0x006b3f, 0x0b5d38, 0x3d2214, 0x241208, 1);
+    bg.fillStyle(0x2b170c, 1);
     bg.fillRect(0, 0, width, height);
+    bg.fillStyle(0x0b4b31, 1);
+    bg.fillRoundedRect(18, 28, width - 36, height - 118, 24);
+    bg.lineStyle(4, 0xf2be38, 1);
+    bg.strokeRoundedRect(18, 28, width - 36, height - 118, 24);
 
-    // Subtle Aso-oke top & bottom accent ribbons
-    const stripes = this.add.graphics();
-    const stripeColors = [0x008751, 0xfffdf7, 0xf5b82e, 0xf07124, 0x008751];
+    // Top Aso-oke woven stripe frame & bottom Nigerian Uli geometric band
+    const bands = this.add.graphics();
+    const stripeColors = [0x008751, 0xfffdf7, 0xf2be38, 0xe87c14, 0x008751];
     stripeColors.forEach((col, i) => {
-      stripes.fillStyle(col, 0.85);
-      stripes.fillRect(0, i * 4, width, 4);
-      stripes.fillRect(0, height - (i + 1) * 4, width, 4);
+      bands.fillStyle(col, 1);
+      bands.fillRect(0, i * 4, width, 4);
     });
-
-    // Soft golden sunset aura behind the kola crest
-    const auraKey = 'preload_soft_aura';
-    if (!this.textures.exists(auraKey)) {
-      const auraTex = this.textures.createCanvas(auraKey, 360, 360);
-      const actx = auraTex.getContext();
-      const grad = actx.createRadialGradient(180, 180, 12, 180, 180, 178);
-      grad.addColorStop(0, 'rgba(245, 184, 46, 0.34)');
-      grad.addColorStop(0.38, 'rgba(240, 113, 36, 0.16)');
-      grad.addColorStop(0.72, 'rgba(0, 135, 81, 0.06)');
-      grad.addColorStop(1, 'rgba(36, 18, 8, 0)');
-      actx.fillStyle = grad;
-      actx.fillRect(0, 0, 360, 360);
-      auraTex.refresh();
+    // Geometric diamond craft band across bottom
+    bands.fillStyle(0x3d2214, 1);
+    bands.fillRect(0, height - 76, width, 76);
+    bands.lineStyle(3, 0xf2be38, 1);
+    bands.lineBetween(0, height - 76, width, height - 76);
+    for (let dx = 27; dx < width; dx += 54) {
+      bands.fillStyle(0x008751, 1);
+      bands.fillPoints(
+        [
+          { x: dx, y: height - 58 },
+          { x: dx + 18, y: height - 38 },
+          { x: dx, y: height - 18 },
+          { x: dx - 18, y: height - 38 },
+        ],
+        true
+      );
+      bands.lineStyle(2.5, 0x241208, 1);
+      bands.strokePoints(
+        [
+          { x: dx, y: height - 58 },
+          { x: dx + 18, y: height - 38 },
+          { x: dx, y: height - 18 },
+          { x: dx - 18, y: height - 38 },
+        ],
+        true
+      );
+      bands.fillStyle(0xf2be38, 1);
+      bands.fillCircle(dx, height - 38, 4.5);
     }
-    this.add.image(cx, cy - 78, auraKey).setBlendMode(Phaser.BlendModes.ADD);
 
-    // Sculpted glossy Kola Nut crest emblem with gold trim
-    const emblem = this.add.graphics();
-    emblem.setPosition(cx, cy - 78);
-    // Gold medallion backing
-    emblem.fillStyle(0xf5b82e, 0.96);
-    emblem.fillCircle(0, 0, 52);
-    emblem.fillStyle(0x2e120a, 1);
-    emblem.fillCircle(0, 0, 46);
-    // Glossy lobed kola nut silhouette
-    emblem.fillStyle(0x8c2329, 1);
-    emblem.fillEllipse(0, 2, 54, 62);
-    emblem.fillStyle(0xc44b4f, 0.85);
-    emblem.fillEllipse(-9, -10, 20, 26);
-    // Central welcome seam (3-lobe hint)
-    emblem.lineStyle(3, 0x3e0b10, 0.92);
-    emblem.beginPath();
-    emblem.moveTo(0, -28);
-    emblem.lineTo(0, 32);
-    emblem.moveTo(0, 4);
-    emblem.lineTo(22, 18);
-    emblem.moveTo(0, 4);
-    emblem.lineTo(-22, 18);
-    emblem.strokePath();
-    // Green kola leaf crown
-    emblem.fillStyle(0x008751, 1);
-    emblem.fillEllipse(-14, -34, 24, 12);
-    emblem.fillEllipse(14, -34, 24, 12);
-    emblem.lineStyle(2.5, 0xffe07a, 0.95);
-    emblem.strokeCircle(0, 0, 52);
+    // Crafted Aso-oke medallion with the natural asymmetric 3-lobe Kola Nut
+    const crestKey = 'preload_kola_crest';
+    if (!this.textures.exists(crestKey)) {
+      const ctex = this.textures.createCanvas(crestKey, 144, 144);
+      const ctx = ctex.getContext();
+      ctx.fillStyle = '#006b3f';
+      ctx.beginPath();
+      ctx.arc(72, 72, 66, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#f2be38';
+      ctx.stroke();
+
+      ctx.strokeStyle = ART_INK;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(72, 72, 58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f4e4c4';
+      ctx.beginPath();
+      ctx.arc(72, 72, 50, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(22, 22);
+      drawIngredientOnCanvas(ctx, 'ruby', 100);
+      ctx.restore();
+      ctex.refresh();
+    }
+
+    const emblem = this.add.image(cx, cy - 82, crestKey);
 
     this.tweens.add({
       targets: emblem,
-      y: cy - 85,
+      y: cy - 89,
       duration: 1450,
       ease: 'Sine.easeInOut',
       yoyo: true,

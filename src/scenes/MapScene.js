@@ -296,11 +296,12 @@ export class MapScene extends Phaser.Scene {
     // Start kingdom-specific ambient music identity
     audioManager?.startWorldMusic(world.key);
 
-    // 1. Background portrait artwork (lazy-loaded for Worlds 2-5 with instant gradient fallback)
+    // 1. Hand-crafted Nigerian world backdrop (baked synchronously offline for all 5 realms)
+    ensureWorldPortraitLoaded(this, world.backgroundKey);
     if (this.textures.exists(world.backgroundKey)) {
       const bg = this.add.image(width / 2, height / 2, world.backgroundKey);
       const coverScale = Math.max(width / bg.width, height / bg.height);
-      bg.setScale(coverScale * 1.03);
+      bg.setScale(coverScale * 1.02);
       this._bgImage = bg;
     } else {
       const fallback = this.add.graphics();
@@ -308,74 +309,45 @@ export class MapScene extends Phaser.Scene {
       const panelColor = hexStringToInt(world.palette.panel);
       fallback.fillGradientStyle(baseColor, baseColor, panelColor, panelColor, 1);
       fallback.fillRect(0, 0, width, height);
-
-      const expectedWorldId = worldId;
-      ensureWorldPortraitLoaded(this, world.backgroundKey, () => {
-        if (this._worldId !== expectedWorldId || !this.scene?.isActive()) return;
-        const bg = this.add.image(width / 2, height / 2, world.backgroundKey);
-        const coverScale = Math.max(width / bg.width, height / bg.height);
-        bg.setScale(coverScale * 1.03);
-        this.children.sendToBack(bg);
-        fallback.destroy();
-        this._bgImage = bg;
-      });
     }
 
-    // 2. Visible Environmental Restoration Veil
-    // Dormant kingdoms feel misted and dimmed (0.44 alpha at 0%). Clearing stages
-    // lifts the veil completely so the full kingdom artwork radiates vitality at 100%.
+    // 2. Subtle Environmental Restoration Veil (lightened so flat silhouettes stay vivid)
     const restorationRatio = worldProgress.restorationPercent / 100;
     const veilAlpha = worldProgress.unlocked
-      ? 0.44 * (1 - restorationRatio)
-      : 0.52;
+      ? 0.22 * (1 - restorationRatio)
+      : 0.34;
     if (veilAlpha > 0.01) {
       const veil = this.add.graphics();
       veil.fillStyle(world.palette.dimTint, veilAlpha);
       veil.fillRect(0, 0, width, height);
     }
 
-    // Top and bottom warm sunset readability scrims
+    // Subtle header/footer readability bands
     const scrim = this.add.graphics();
-    scrim.fillGradientStyle(0x2c1408, 0x2c1408, 0x2c1408, 0x2c1408, 0.72, 0.72, 0, 0);
-    scrim.fillRect(0, 0, width, 195);
-    scrim.fillGradientStyle(0x241208, 0x241208, 0x241208, 0x241208, 0, 0, 0.86, 0.86);
-    scrim.fillRect(0, height - 295, width, 295);
+    scrim.fillGradientStyle(0x241208, 0x241208, 0x241208, 0x241208, 0.42, 0.42, 0, 0);
+    scrim.fillRect(0, 0, width, 165);
+    scrim.fillGradientStyle(0x241208, 0x241208, 0x241208, 0x241208, 0, 0, 0.45, 0.45);
+    scrim.fillRect(0, height - 260, width, 260);
 
-    // 3. Restoration aura blooms (visible environmental awakening as stages clear)
-    if (worldProgress.unlocked && restorationRatio > 0) {
-      const auraSpots = [
-        { x: width * 0.5, y: height * 0.44, scale: 3.1 + restorationRatio * 1.4, alpha: 0.14 + restorationRatio * 0.14 },
-        { x: width * 0.28, y: height * 0.36, scale: 2.0 + restorationRatio * 0.9, alpha: 0.1 + restorationRatio * 0.12 },
-        { x: width * 0.74, y: height * 0.56, scale: 2.2 + restorationRatio * 0.9, alpha: 0.1 + restorationRatio * 0.12 },
-      ];
-      for (const spot of auraSpots) {
-        const bloom = this.add.image(spot.x, spot.y, ASSET_KEYS.PARTICLE_GLOW);
-        bloom.setTint(world.palette.glowHex);
-        bloom.setScale(spot.scale);
-        bloom.setAlpha(spot.alpha);
-        bloom.setBlendMode(Phaser.BlendModes.ADD);
-      }
-
-      // World restoration awakening wave
-      if (!this._reducedMotion) {
-        const wave = this.add.graphics().setDepth(2.5);
-        wave.setPosition(width * 0.5, height * 0.45);
-        const state = { t: 0 };
-        const maxR = Math.round(width * 0.62);
-        this.tweens.add({
-          targets: state,
-          t: 1,
-          duration: 920,
-          ease: 'Cubic.easeOut',
-          onUpdate: () => {
-            const p = state.t;
-            wave.clear();
-            wave.lineStyle(Math.max(1.5, 5 * (1 - p)), world.palette.glowHex, (1 - p) * 0.48);
-            wave.strokeCircle(0, 0, 26 + p * maxR);
-          },
-          onComplete: () => wave.destroy(),
-        });
-      }
+    // 3. Gentle world restoration awakening ring
+    if (worldProgress.unlocked && restorationRatio > 0 && !this._reducedMotion) {
+      const wave = this.add.graphics().setDepth(2.5);
+      wave.setPosition(width * 0.5, height * 0.45);
+      const state = { t: 0 };
+      const maxR = Math.round(width * 0.58);
+      this.tweens.add({
+        targets: state,
+        t: 1,
+        duration: 920,
+        ease: 'Cubic.easeOut',
+        onUpdate: () => {
+          const p = state.t;
+          wave.clear();
+          wave.lineStyle(Math.max(1.5, 4.5 * (1 - p)), world.palette.glowHex, (1 - p) * 0.44);
+          wave.strokeCircle(0, 0, 26 + p * maxR);
+        },
+        onComplete: () => wave.destroy(),
+      });
     }
 
     // 4. World-specific drifting ambient particles

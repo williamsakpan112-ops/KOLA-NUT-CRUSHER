@@ -219,6 +219,17 @@ export class GameScene extends Phaser.Scene {
         : { unlocked: true, completed: false, stars: 0, bestScore: 0 },
     }));
 
+    const initCaption =
+      this._level.tutorial?.message ??
+      'Match 3 or more ingredients to clear the board!';
+    const initMoves = this._boardManager.validMoves.length;
+    const initPrefix = this._isDaily
+      ? this._level.name
+      : `Stage ${this._levelNumber} · ${this._level.name}`;
+    const initSubCaption = `${initPrefix} · ${initMoves} valid ${
+      initMoves === 1 ? 'move' : 'moves'
+    }`;
+
     const overlay = this.registry.get('overlayManager');
     if (overlay) {
       overlay.showHud({
@@ -235,6 +246,8 @@ export class GameScene extends Phaser.Scene {
         objectives: summary.objectives,
         boosters: saveManager?.data?.boosters ?? {},
         armedBooster: null,
+        caption: initCaption,
+        subCaption: initSubCaption,
         onPause: () => this.togglePause(),
         onResume: () => this.togglePause(false),
         onOpenMap: () => this.returnToMap(),
@@ -253,10 +266,6 @@ export class GameScene extends Phaser.Scene {
         },
         onSettingChange: (key) => this._handleSettingChange(key),
       });
-    }
-
-    if (this._level.tutorial?.message) {
-      this._setCaption(this._level.tutorial.message);
     }
   }
 
@@ -536,6 +545,7 @@ export class GameScene extends Phaser.Scene {
     const bgKey = this._world?.backgroundKey ?? ASSET_KEYS.VALLEY_PORTRAIT;
     const dimColor = this._world?.palette?.dimTint ?? 0x3d2214;
 
+    ensureWorldPortraitLoaded(this, bgKey);
     if (this.textures.exists(bgKey)) {
       const bg = this.add.image(width / 2, height / 2, bgKey).setDepth(0);
       const coverScale = Math.max(width / bg.width, height / bg.height);
@@ -544,20 +554,10 @@ export class GameScene extends Phaser.Scene {
       const fallback = this.add.graphics().setDepth(0);
       fallback.fillGradientStyle(0x8f4f1c, 0x006e41, 0x3d2214, 0x241208, 1);
       fallback.fillRect(0, 0, width, height);
-
-      const expectedWorldId = this._world?.id;
-      ensureWorldPortraitLoaded(this, bgKey, () => {
-        if (this._world?.id !== expectedWorldId || !this.scene?.isActive()) return;
-        const bg = this.add.image(width / 2, height / 2, bgKey);
-        const coverScale = Math.max(width / bg.width, height / bg.height);
-        bg.setScale(coverScale);
-        this.children.sendToBack(bg);
-        fallback.destroy();
-      });
     }
 
     const wash = this.add.graphics().setDepth(0.2);
-    wash.fillStyle(dimColor, 0.48);
+    wash.fillStyle(dimColor, 0.14);
     wash.fillRect(0, 0, width, height);
   }
 
@@ -584,31 +584,29 @@ export class GameScene extends Phaser.Scene {
     const fh = gridH + innerPad * 2;
 
     const frame = this.add.graphics();
-    // Warm grounded drop shadow
-    frame.fillStyle(0x241208, 0.56);
+    // Crisp flat ink border shadow
+    frame.fillStyle(0x241208, 0.85);
     frame.fillRoundedRect(fx - 2, fy + 6, fw + 4, fh + 2, 22);
 
     // Warm Aso-oke outer trim (Nigerian green + gold + white + sunset orange motif)
-    frame.fillStyle(0x008751, 0.96);
+    frame.fillStyle(0x006b3f, 1);
     frame.fillRoundedRect(fx - 5, fy - 5, fw + 10, fh + 10, 23);
-    frame.lineStyle(3, 0xf5b82e, 0.96);
+    frame.lineStyle(3, 0x241208, 1);
     frame.strokeRoundedRect(fx - 5, fy - 5, fw + 10, fh + 10, 23);
 
-    // Subtle geometric Aso-oke diamond ticks along top & bottom board borders
+    // Geometric Aso-oke diamond ticks along top & bottom board borders
     const tickStep = 28;
     for (let tx = fx + 22; tx <= fx + fw - 22; tx += tickStep) {
-      const col = Math.floor(tx / tickStep) % 3 === 0 ? 0xfffdf7 : Math.floor(tx / tickStep) % 3 === 1 ? 0xf5b82e : 0xf07124;
-      frame.fillStyle(col, 0.9);
+      const col = Math.floor(tx / tickStep) % 3 === 0 ? 0xfffdf7 : Math.floor(tx / tickStep) % 3 === 1 ? 0xf2be38 : 0xe87c14;
+      frame.fillStyle(col, 1);
       frame.fillRect(tx - 5, fy - 4, 10, 3);
       frame.fillRect(tx - 5, fy + fh + 1, 10, 3);
     }
 
-    // Inner carved earth board backing
-    const panelHex = Number.parseInt((this._world?.palette?.panel ?? '#3d2214').replace('#', ''), 16);
-    const borderHex = Number.parseInt((this._world?.palette?.border ?? '#f5b82e').replace('#', ''), 16);
-    frame.fillStyle(panelHex, 0.94);
+    // Warm sand-framed board backing so cream board cells stand out sharply
+    frame.fillStyle(0xc99c68, 1);
     frame.fillRoundedRect(fx, fy, fw, fh, 18);
-    frame.lineStyle(2.2, borderHex, 0.85);
+    frame.lineStyle(3, 0x241208, 1);
     frame.strokeRoundedRect(fx, fy, fw, fh, 18);
 
     for (let row = 0; row < rows; row += 1) {
@@ -618,7 +616,7 @@ export class GameScene extends Phaser.Scene {
         cellBg.setDisplaySize(cellSize, cellSize);
         cellBg.setDepth(1);
         if ((row + col) % 2 === 1) {
-          cellBg.setAlpha(0.78);
+          cellBg.setTint(0xf0dbb4);
         }
       }
     }
@@ -634,31 +632,6 @@ export class GameScene extends Phaser.Scene {
     this._selectionRing = this.add.graphics().setDepth(6.5).setVisible(false);
     this._focusRing = this.add.graphics().setDepth(6.5).setVisible(false);
     this._hintRing = this.add.graphics().setDepth(6.5).setVisible(false);
-
-    this._captionText = this.add
-      .text(width / 2, boardY + gridH + innerPad + 29, '', {
-        fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
-        fontSize: '14px',
-        fontStyle: 'bold',
-        color: '#fffdf7',
-        backgroundColor: 'rgba(36, 18, 8, 0.82)',
-        padding: { x: 10, y: 4 },
-        align: 'center',
-        wordWrap: { width: width - 48, useAdvancedWrap: true },
-      })
-      .setOrigin(0.5);
-
-    this._subCaptionText = this.add
-      .text(width / 2, boardY + gridH + innerPad + 58, '', {
-        fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
-        fontSize: '12px',
-        color: '#f7e5c6',
-        backgroundColor: 'rgba(36, 18, 8, 0.68)',
-        padding: { x: 8, y: 3 },
-        align: 'center',
-        wordWrap: { width: width - 48, useAdvancedWrap: true },
-      })
-      .setOrigin(0.5);
 
     this._updateSubCaption();
   }
@@ -1912,16 +1885,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   _setCaption(text) {
-    if (this._captionText) this._captionText.setText(text);
+    this.registry.get('overlayManager')?.updateHudStats({ caption: text });
   }
 
   _updateSubCaption() {
-    if (!this._subCaptionText || !this._boardManager) return;
+    if (!this._boardManager) return;
     const moves = this._boardManager.validMoves.length;
     const prefix = this._isDaily ? this._level.name : `Stage ${this._levelNumber} · ${this._level.name}`;
-    this._subCaptionText.setText(
-      `${prefix} · ${moves} valid ${moves === 1 ? 'move' : 'moves'}`
-    );
+    this.registry.get('overlayManager')?.updateHudStats({
+      subCaption: `${prefix} · ${moves} valid ${moves === 1 ? 'move' : 'moves'}`,
+    });
   }
 
   _syncDataset() {

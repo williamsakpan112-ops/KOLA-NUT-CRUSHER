@@ -7,9 +7,9 @@
 
 import './styles/main.css';
 import Phaser from 'phaser';
-import lagosBackdropUrl from './assets/images/lagos_market_sunset_backdrop.webp';
 import { AudioManager } from './audio/AudioManager.js';
 import { GAME_CONFIG, PALETTE } from './data/config.js';
+import { DESKTOP_CRAFT_PATTERN_URI } from './systems/ArtBackdropFactory.js';
 import { BootScene } from './scenes/BootScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { MapScene } from './scenes/MapScene.js';
@@ -27,7 +27,9 @@ import { OverlayManager } from './ui/OverlayManager.js';
 function applyDesktopBackdrop() {
   const backdropEl = document.getElementById('desktop-backdrop');
   if (backdropEl) {
-    backdropEl.style.backgroundImage = `url("${lagosBackdropUrl}")`;
+    backdropEl.style.backgroundImage = `url("${DESKTOP_CRAFT_PATTERN_URI}")`;
+    backdropEl.style.backgroundSize = '96px 96px';
+    backdropEl.style.backgroundRepeat = 'repeat';
   }
 }
 

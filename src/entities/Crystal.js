@@ -17,7 +17,7 @@ export class Crystal {
     this.row = model.row;
     this.column = model.column;
     this.cellSize = cellSize;
-    this.baseSize = cellSize * 0.88;
+    this.baseSize = cellSize * 0.89;
     this.reducedMotion = reducedMotion;
 
     this.baseX = x;
@@ -54,22 +54,22 @@ export class Crystal {
       : CRYSTAL_TYPE_MAP[model.type] ?? { name: model.type, shape: 'gem', symbol: 'rune' };
 
     if (this.isObstacle) {
-      this.baseSize = cellSize * 0.96;
+      this.baseSize = cellSize * 0.94;
     } else if (this.isSpirit) {
       this.baseSize = cellSize * 0.92;
     }
 
     // Soft additive aura rendered strictly underneath this piece when selected/hinted/spirit/special
     this.halo = scene.add.image(x, y, ASSET_KEYS.PARTICLE_GLOW);
-    this.halo.setDisplaySize(cellSize * (this.specialType ? 1.28 : 1.18), cellSize * (this.specialType ? 1.28 : 1.18));
+    this.halo.setDisplaySize(cellSize * (this.specialType ? 1.18 : 1.12), cellSize * (this.specialType ? 1.18 : 1.12));
     this.halo.setBlendMode(Phaser.BlendModes.ADD);
     if (this.isSpirit) {
-      this.halo.setAlpha(0.55);
+      this.halo.setAlpha(0.35);
       this.halo.setTint(0xffe07a);
     } else if (this.specialType) {
-      this.halo.setAlpha(isPrism ? 0.85 : 0.45);
+      this.halo.setAlpha(isPrism ? 0.28 : 0.34);
       this.halo.setTint(
-        isPrism ? 0xf5b82e : this.specialType === 'nova' ? 0xf5b82e : this.specialType === 'beam_v' ? 0x00a862 : 0xff6b2b
+        isPrism ? 0xf2be38 : this.specialType === 'nova' ? 0xf2be38 : this.specialType === 'beam_v' ? 0x008751 : 0xe87c14
       );
     } else {
       this.halo.setAlpha(0);
@@ -79,8 +79,7 @@ export class Crystal {
     this.sprite = scene.add.image(x, y, textureKey);
     this.sprite.setDisplaySize(this.baseSize, this.baseSize);
     if (isPrism) {
-      this.sprite.setTint(0xfef9c3);
-      this.sprite.setAlpha(0.95);
+      this.sprite.setAlpha(0);
     }
     this.sprite.setDepth(3);
     this.sprite.setData('crystalId', this.id);
@@ -95,73 +94,92 @@ export class Crystal {
     if (!this.specialType) return null;
     const g = this.scene.add.graphics({ x, y });
     g.setDepth(4.2);
-    const r = this.baseSize * 0.36;
+    const r = this.baseSize * 0.4;
 
     if (this.specialType === 'beam_h') {
-      // Pepper Flame — fiery sunset-orange horizontal flame arrows
-      g.lineStyle(4.2, 0x5c1104, 0.88);
+      // Pepper Flame — bold ink-outlined horizontal fire arrows
+      g.lineStyle(5.5, 0x241208, 1);
       g.beginPath();
       g.moveTo(-r * 1.05, 0);
       g.lineTo(r * 1.05, 0);
       g.strokePath();
-      g.lineStyle(2.8, 0xffd166, 0.98);
+      g.lineStyle(2.8, 0xffe07a, 1);
       g.beginPath();
-      g.moveTo(-r * 1.05, 0);
-      g.lineTo(r * 1.05, 0);
+      g.moveTo(-r * 1.0, 0);
+      g.lineTo(r * 1.0, 0);
       g.strokePath();
-      g.fillStyle(0xff6b2b, 0.98);
-      g.fillTriangle(-r * 1.22, 0, -r * 0.58, -r * 0.36, -r * 0.58, r * 0.36);
-      g.fillTriangle(r * 1.22, 0, r * 0.58, -r * 0.36, r * 0.58, r * 0.36);
+      g.fillStyle(0xe87c14, 1);
+      g.lineStyle(2.2, 0x241208, 1);
+      g.fillTriangle(-r * 1.18, 0, -r * 0.54, -r * 0.34, -r * 0.54, r * 0.34);
+      g.strokeTriangle(-r * 1.18, 0, -r * 0.54, -r * 0.34, -r * 0.54, r * 0.34);
+      g.fillTriangle(r * 1.18, 0, r * 0.54, -r * 0.34, r * 0.54, r * 0.34);
+      g.strokeTriangle(r * 1.18, 0, r * 0.54, -r * 0.34, r * 0.54, r * 0.34);
     } else if (this.specialType === 'beam_v') {
-      // Palm Fall — vibrant emerald vertical surge arrows
-      g.lineStyle(4.2, 0x063d22, 0.88);
+      // Palm Fall — bold ink-outlined vertical green arrows
+      g.lineStyle(5.5, 0x241208, 1);
       g.beginPath();
       g.moveTo(0, -r * 1.05);
       g.lineTo(0, r * 1.05);
       g.strokePath();
-      g.lineStyle(2.8, 0xdcfce7, 0.98);
+      g.lineStyle(2.8, 0xdcfce7, 1);
       g.beginPath();
-      g.moveTo(0, -r * 1.05);
-      g.lineTo(0, r * 1.05);
+      g.moveTo(0, -r * 1.0);
+      g.lineTo(0, r * 1.0);
       g.strokePath();
-      g.fillStyle(0x00a862, 0.98);
-      g.fillTriangle(0, -r * 1.22, -r * 0.36, -r * 0.58, r * 0.36, -r * 0.58);
-      g.fillTriangle(0, r * 1.22, -r * 0.36, r * 0.58, r * 0.36, r * 0.58);
+      g.fillStyle(0x008751, 1);
+      g.lineStyle(2.2, 0x241208, 1);
+      g.fillTriangle(0, -r * 1.18, -r * 0.34, -r * 0.54, r * 0.34, -r * 0.54);
+      g.strokeTriangle(0, -r * 1.18, -r * 0.34, -r * 0.54, r * 0.34, -r * 0.54);
+      g.fillTriangle(0, r * 1.18, -r * 0.34, r * 0.54, r * 0.34, r * 0.54);
+      g.strokeTriangle(0, r * 1.18, -r * 0.34, r * 0.54, r * 0.34, r * 0.54);
     } else if (this.specialType === 'nova') {
-      // Golden Kola Nut — radiant golden starburst aura
-      g.lineStyle(3.2, 0x8d5606, 0.85);
-      g.strokeCircle(0, 0, r * 1.04);
-      g.lineStyle(2.6, 0xffe07a, 0.98);
-      g.strokeCircle(0, 0, r * 0.98);
-      g.lineStyle(2, 0xf07124, 0.92);
-      g.strokeCircle(0, 0, r * 0.68);
-      g.fillStyle(0xfff5c2, 0.98);
-      g.fillCircle(0, 0, r * 0.24);
+      // Golden Kola Nut — crisp print-style gold double collar & compass tips
+      g.lineStyle(5.2, 0x241208, 1);
+      g.strokeCircle(0, 0, r * 1.05);
+      g.lineStyle(3.2, 0xf2be38, 1);
+      g.strokeCircle(0, 0, r * 1.05);
+      g.fillStyle(0xf2be38, 1);
+      g.lineStyle(2, 0x241208, 1);
+      for (let i = 0; i < 4; i += 1) {
+        const angle = (Math.PI / 2) * i;
+        const px = Math.cos(angle) * r * 1.08;
+        const py = Math.sin(angle) * r * 1.08;
+        g.fillCircle(px, py, r * 0.17);
+        g.strokeCircle(px, py, r * 0.17);
+      }
     } else if (this.specialType === 'prism') {
-      // Ankara-patterned wild tile (geometric celebratory wax-print segments)
-      g.fillStyle(0x2b1206, 0.96);
+      // Ankara Wild Tile — flat geometric Nigerian textile medallion
+      g.fillStyle(0x241208, 1);
       g.fillCircle(0, 0, r * 1.12);
-      g.lineStyle(2.8, 0xffe07a, 0.98);
-      g.strokeCircle(0, 0, r * 1.1);
-      const colors = [0x008751, 0xf5b82e, 0xb02472, 0x1c5ea8, 0xf07124, 0xfff5e1];
+      const colors = [0x008751, 0xf2be38, 0x8f1f5c, 0x1f4e8c, 0xe87c14, 0xf6ead2];
       for (let i = 0; i < 6; i += 1) {
         const a1 = (Math.PI * 2 * i) / 6 - Math.PI / 2;
         const a2 = (Math.PI * 2 * (i + 1)) / 6 - Math.PI / 2;
-        g.fillStyle(colors[i], 0.97);
+        g.fillStyle(colors[i], 1);
         g.fillTriangle(
           0,
           0,
-          Math.cos(a1) * r * 0.9,
-          Math.sin(a1) * r * 0.9,
-          Math.cos(a2) * r * 0.9,
-          Math.sin(a2) * r * 0.9
+          Math.cos(a1) * r * 0.94,
+          Math.sin(a1) * r * 0.94,
+          Math.cos(a2) * r * 0.94,
+          Math.sin(a2) * r * 0.94
+        );
+        g.lineStyle(2, 0x241208, 1);
+        g.strokeTriangle(
+          0,
+          0,
+          Math.cos(a1) * r * 0.94,
+          Math.sin(a1) * r * 0.94,
+          Math.cos(a2) * r * 0.94,
+          Math.sin(a2) * r * 0.94
         );
       }
-      g.lineStyle(1.8, 0x2b1206, 0.9);
-      g.strokeCircle(0, 0, r * 0.56);
-      g.fillStyle(0xffe07a, 0.98);
-      g.fillCircle(0, 0, r * 0.34);
-      g.fillStyle(0x7d2027, 0.95);
+      g.lineStyle(3, 0x241208, 1);
+      g.strokeCircle(0, 0, r * 1.06);
+      g.fillStyle(0xf2be38, 1);
+      g.fillCircle(0, 0, r * 0.36);
+      g.strokeCircle(0, 0, r * 0.36);
+      g.fillStyle(0x6e1722, 1);
       g.fillCircle(0, 0, r * 0.16);
     }
 

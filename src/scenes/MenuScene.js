@@ -173,27 +173,19 @@ export class MenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const bgKey = this.textures.exists(ASSET_KEYS.MENU_BACKDROP)
       ? ASSET_KEYS.MENU_BACKDROP
-      : this.textures.exists(ASSET_KEYS.VALLEY_PORTRAIT)
-      ? ASSET_KEYS.VALLEY_PORTRAIT
       : null;
 
     if (bgKey) {
       const bg = this.add.image(width / 2, height / 2, bgKey);
       const coverScale = Math.max(width / bg.width, height / bg.height);
-      bg.setScale(coverScale * 1.03);
+      bg.setScale(coverScale * 1.02);
       this._bgImage = bg;
-    } else {
-      const fallback = this.add.graphics();
-      fallback.fillGradientStyle(0xf07124, 0xf5b82e, 0x3d2214, 0x241208, 1);
-      fallback.fillRect(0, 0, width, height);
     }
 
-    // Warm sunset scrims for bold title & button legibility
+    // Subtle soft earth band near bottom buttons so flat illustration stays vibrant
     const scrim = this.add.graphics();
-    scrim.fillGradientStyle(0x2e1508, 0x2e1508, 0x2e1508, 0x2e1508, 0.68, 0.68, 0, 0);
-    scrim.fillRect(0, 0, width, 310);
-    scrim.fillGradientStyle(0x241208, 0x241208, 0x241208, 0x241208, 0, 0, 0.86, 0.86);
-    scrim.fillRect(0, height - 350, width, 350);
+    scrim.fillGradientStyle(0x241208, 0x241208, 0x241208, 0x241208, 0, 0, 0.36, 0.36);
+    scrim.fillRect(0, height - 290, width, 290);
   }
 
   _spawnFireflies() {

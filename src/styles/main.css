@@ -63,16 +63,15 @@ body {
   overflow: hidden;
 }
 
-/* Widescreen desktop Lagos Market at sunset backdrop */
+/* Widescreen desktop Adire & Aso-oke print backdrop */
 #desktop-backdrop {
   position: fixed;
   inset: -12px;
-  background-color: var(--cf-deep-pine);
-  background-size: cover;
+  background-color: #2b170c;
+  background-size: 96px 96px;
   background-position: center;
-  background-repeat: no-repeat;
-  transform: scale(1.02);
-  opacity: 0.84;
+  background-repeat: repeat;
+  opacity: 0.96;
   pointer-events: none;
   z-index: 0;
 }
@@ -82,8 +81,8 @@ body {
   inset: 0;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(61, 34, 20, 0.22) 0%,
-    rgba(36, 18, 8, 0.72) 100%
+    rgba(43, 23, 12, 0.08) 0%,
+    rgba(36, 18, 8, 0.45) 100%
   );
   pointer-events: none;
   z-index: 1;
@@ -173,10 +172,40 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  max-width: 332px;
+}
+
+.menu-title-card {
+  position: relative;
+  width: 100%;
+  padding: 18px 18px 14px;
+  border-radius: 20px;
+  background-color: rgba(45, 22, 11, 0.94);
+  background-image: var(--knc-adire-bg);
+  border: 2.5px solid #241208;
+  box-shadow:
+    0 5px 0 #241208,
+    0 12px 24px rgba(24, 10, 3, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.menu-title-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: var(--knc-asooke-strip);
 }
 
 .title-crest {
-  filter: drop-shadow(0 8px 16px rgba(36, 18, 8, 0.65));
+  filter: drop-shadow(0 4px 0 #241208);
   margin-bottom: 4px;
 }
 
@@ -448,44 +477,19 @@ button:active {
   color: #e6ffe3;
 }
 
-.obj-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  display: inline-block;
-  border: 1.5px solid rgba(255, 253, 247, 0.72);
+.obj-icon-wrap {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-/* Ash tiles (corrupted) */
-.obj-swatch.obj-corrupted {
-  background: linear-gradient(135deg, #d1d5db, #4b5563);
-  border-color: #f3f4f6;
-}
-
-/* Sealed clay pots (ice) */
-.obj-swatch.obj-ice {
-  background: linear-gradient(135deg, #e07b39, #8b3614);
-  border-color: #fed7aa;
-}
-
-/* Yam / cassava vines (vines) */
-.obj-swatch.obj-vines {
-  background: linear-gradient(135deg, #4ade80, #006e41);
-  border-color: #dcfce7;
-}
-
-/* Laterite mud-brick (stone) */
-.obj-swatch.obj-stone {
-  background: linear-gradient(135deg, #b85d38, #6b2b18);
-  border-color: #fcd378;
-}
-
-/* Mbe the Tortoise (spirit) */
-.obj-swatch.obj-spirit {
-  border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, #ffe07a, #008751 78%);
-  border-color: #fff5e1;
+.obj-icon-wrap svg {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
 .obj-star {
@@ -1147,12 +1151,65 @@ button:active {
   justify-content: center;
 }
 
-/* Bottom Helper Booster Dock */
-.booster-dock {
+/* Bottom Helper Stack: >=14px Hint Banner + Booster Dock */
+.hud-bottom-stack {
   position: absolute;
   left: 10px;
   right: 10px;
-  bottom: 10px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.hud-banner {
+  position: relative;
+  width: 100%;
+  padding: 8px 12px 6px;
+  border-radius: 14px;
+  background-color: #fff9ec;
+  border: 2.5px solid #241208;
+  box-shadow: 0 4px 0 #241208;
+  color: #241208;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.hud-banner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: var(--knc-asooke-strip);
+}
+
+.hud-stage-line {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #006b3f;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-caption-line {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.28;
+  color: #241208;
+}
+
+.booster-dock {
+  position: relative;
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 7px;
@@ -2099,10 +2156,22 @@ button:active {
     font-size: 11px;
   }
 
-  .booster-dock {
+  .hud-bottom-stack {
     left: 6px;
     right: 6px;
     bottom: 6px;
+    gap: 5px;
+  }
+
+  .hud-banner {
+    padding: 7px 9px 5px;
+  }
+
+  .hud-caption-line {
+    font-size: 14px;
+  }
+
+  .booster-dock {
     gap: 5px;
     padding: 8px 5px 5px;
   }
@@ -2248,15 +2317,33 @@ body.reduced-motion .reward-toast {
     border-radius: 4px;
   }
 
-  .obj-swatch {
-    width: 7px;
-    height: 7px;
+  .obj-icon-wrap,
+  .obj-icon-wrap svg {
+    width: 14px;
+    height: 14px;
   }
 
-  .booster-dock {
+  .hud-bottom-stack {
     left: 3px;
     right: 3px;
     bottom: 3px;
+    gap: 3px;
+  }
+
+  .hud-banner {
+    padding: 4px 6px 3px;
+    border-radius: 8px;
+  }
+
+  .hud-stage-line {
+    font-size: 9px;
+  }
+
+  .hud-caption-line {
+    font-size: 11px;
+  }
+
+  .booster-dock {
     gap: 3px;
     padding: 5px 3px 3px;
     border-radius: 8px;

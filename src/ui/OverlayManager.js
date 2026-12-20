@@ -29,6 +29,7 @@ import {
   renderDecorSvg,
   renderKolaLeafStarSvg,
 } from './rewardIcons.js';
+import { renderKolaCrestSvg, renderObjectiveVectorIconSvg } from './tileArt.js';
 
 const ICONS = {
   soundOn: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`,
@@ -53,9 +54,9 @@ const ICONS = {
   hammer: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5l3 3-9.5 11.5a2 2 0 0 1-2.8.2l-.4-.4a2 2 0 0 1 .2-2.8z" fill="rgba(245,184,46,0.28)"/><path d="M6 19h12l-1.5 3h-9z" fill="rgba(255,224,122,0.45)"/></svg>`,
   swap: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13h14c-.6 4-3.4 7-7 7s-6.4-3-7-7z" fill="rgba(245,184,46,0.32)"/><polyline points="16 3 19 6 16 9"></polyline><path d="M7 6h12"></path><polyline points="8 11 5 8 8 5"></polyline></svg>`,
   pulse: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="6" ry="2.5" fill="rgba(245,184,46,0.32)"/><ellipse cx="12" cy="18.5" rx="6" ry="2.5" fill="rgba(245,184,46,0.28)"/><path d="M6 6c2 4 2 8 0 12M18 6c-2 4-2 8 0 12M9.5 7v10M14.5 7v10"/></svg>`,
-  extraMove: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="7.5" ry="9" fill="rgba(168,29,44,0.65)"/><path d="M12 3v18M12 12l4.5 3M12 12l-4.5 3"/><circle cx="18" cy="6" r="3" fill="#f5b82e" stroke="none"/></svg>`,
+  extraMove: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#241208" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3 C5.8 3.2 3 7.1 3.4 11.9 C3.8 16.4 6.7 20.4 11.6 20.4 C15.9 20.4 19.6 17.2 19.6 12.7 C19.6 8.3 16.5 4.9 12.8 3.9 C12 3.3 11.2 3 10.5 3 Z" fill="#6e1722" stroke="currentColor"/><path d="M9.1 4.2 C8.4 8.9 11.7 11.5 13 19.5" stroke="currentColor" stroke-width="1.6"/><path d="M11.3 11.5 C14.5 10.8 17.2 10.4 19.1 11.6" stroke="currentColor" stroke-width="1.6"/><circle cx="18.5" cy="5.5" r="3.2" fill="#f5b82e" stroke="currentColor" stroke-width="1.4"/></svg>`,
   flame: `<svg viewBox="0 0 24 24" width="15" height="15" fill="#fb923c" aria-hidden="true"><path d="M12 2c.6 3.5-1.5 5.2-1.5 7.5 0 1.4 1 2.5 2.4 2.5 1.8 0 2.6-1.8 2.1-3.9 2.6 2 4 4.8 4 7.7C19 19.6 15.9 22 12 22s-7-2.4-7-6.6c0-4.4 3.4-7.9 7-13.4z"/></svg>`,
-  crest: `<svg class="title-crest" viewBox="0 0 72 72" width="60" height="60" aria-hidden="true"><circle cx="36" cy="36" r="31" fill="#006b3f" stroke="#f5b82e" stroke-width="3"/><path d="M14 26h44M14 46h44" stroke="#fffdf7" stroke-width="3" opacity="0.88"/><ellipse cx="36" cy="36" rx="14" ry="17" fill="#8c2329" stroke="#ffe07a" stroke-width="2.2"/><ellipse cx="31" cy="30" rx="4.5" ry="6.5" fill="#d96b6d" opacity="0.65"/><path d="M36 19v34M36 37l9 6M36 37l-9 6" stroke="#3e0b10" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  crest: renderKolaCrestSvg(64, true),
 };
 
 const BOOSTER_LABELS = {
@@ -92,30 +93,7 @@ function renderStarsRow(earnedCount, maxCount = 3, size = 26) {
 }
 
 function renderObjectiveIcon(obj) {
-  if (obj.type === 'collection') {
-    const color = THEME_TILES[obj.crystalType]?.hex ?? CRYSTAL_TYPE_MAP[obj.crystalType]?.hex ?? '#f5b82e';
-    return `<span class="obj-swatch" style="background:${color}" aria-hidden="true"></span>`;
-  }
-  if (obj.type === 'clear_corrupted') {
-    return `<span class="obj-swatch obj-corrupted" aria-hidden="true"></span>`;
-  }
-  if (obj.type === 'rescue_spirits') {
-    return `<span class="obj-swatch obj-spirit" aria-hidden="true"></span>`;
-  }
-  if (obj.type === 'clear_obstacle') {
-    const cls =
-      obj.obstacleType === 'ice'
-        ? 'obj-ice'
-        : obj.obstacleType === 'vines'
-        ? 'obj-vines'
-        : 'obj-stone';
-    return `<span class="obj-swatch ${cls}" aria-hidden="true"></span>`;
-  }
-  return `
-    <svg class="obj-star" viewBox="0 0 16 16" width="13" height="13" fill="#f5b82e" aria-hidden="true">
-      <path d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7L8 1.2z"/>
-    </svg>
-  `;
+  return `<span class="obj-icon-wrap" aria-hidden="true">${renderObjectiveVectorIconSvg(obj, 22)}</span>`;
 }
 
 function renderObjectiveChipHtml(obj) {
@@ -388,6 +366,8 @@ export class OverlayManager {
     objectives = [],
     boosters = {},
     armedBooster = null,
+    caption = '',
+    subCaption = '',
     onPause,
     onResume,
     onReturnMenu,
@@ -421,6 +401,8 @@ export class OverlayManager {
       objectives,
       boosters: { ...boosters },
       armedBooster,
+      caption,
+      subCaption,
     };
     this._handlers = {
       onPause,
@@ -441,7 +423,17 @@ export class OverlayManager {
     this._renderHud();
   }
 
-  updateHudStats({ moves, score, targetScore, timeRemaining, objectives, boosters, armedBooster }) {
+  updateHudStats({
+    moves,
+    score,
+    targetScore,
+    timeRemaining,
+    objectives,
+    boosters,
+    armedBooster,
+    caption,
+    subCaption,
+  }) {
     if (!this._hudState) return;
     if (typeof moves === 'number') this._hudState.moves = moves;
     if (typeof score === 'number') this._hudState.score = score;
@@ -450,12 +442,16 @@ export class OverlayManager {
     if (Array.isArray(objectives)) this._hudState.objectives = objectives;
     if (boosters && typeof boosters === 'object') this._hudState.boosters = { ...boosters };
     if (armedBooster !== undefined) this._hudState.armedBooster = armedBooster;
+    if (typeof caption === 'string') this._hudState.caption = caption;
+    if (typeof subCaption === 'string') this._hudState.subCaption = subCaption;
 
     const movesEl = this._root?.querySelector('[data-stat="moves"]');
     const timerEl = this._root?.querySelector('[data-stat="timer"]');
     const scoreEl = this._root?.querySelector('[data-stat="score"]');
     const scoreFillEl = this._root?.querySelector('[data-role="score-fill"]');
     const objRow = this._root?.querySelector('[data-role="objectives"]');
+    const stageEl = this._root?.querySelector('[data-role="hud-stage"]');
+    const captionEl = this._root?.querySelector('[data-role="hud-caption"]');
 
     if (movesEl) {
       movesEl.textContent = String(this._hudState.moves);
@@ -474,6 +470,12 @@ export class OverlayManager {
     }
     if (objRow && Array.isArray(objectives)) {
       objRow.innerHTML = objectives.map(renderObjectiveChipHtml).join('');
+    }
+    if (stageEl && typeof subCaption === 'string') {
+      stageEl.textContent = subCaption;
+    }
+    if (captionEl && typeof caption === 'string') {
+      captionEl.textContent = caption || 'Match 3 or more ingredients to clear the board!';
     }
     if (boosters || armedBooster !== undefined) {
       BOOSTER_META.forEach((b) => {
@@ -1198,9 +1200,11 @@ export class OverlayManager {
         </div>
 
         <div class="menu-header">
-          ${crestHtml}
-          <h1 class="game-title">${THEME_META.title}</h1>
-          <p class="game-subtitle">${THEME_META.tagline}</p>
+          <div class="menu-title-card">
+            ${crestHtml}
+            <h1 class="game-title">${THEME_META.title}</h1>
+            <p class="game-subtitle">${THEME_META.tagline}</p>
+          </div>
         </div>
 
         <div class="menu-footer">
@@ -1464,7 +1468,14 @@ export class OverlayManager {
       objectives,
       boosters,
       armedBooster,
+      caption,
+      subCaption,
     } = this._hudState;
+
+    const bannerStageText =
+      subCaption || (isDaily ? levelName : `Stage ${levelNumber} · ${levelName}`);
+    const bannerCaptionText =
+      caption || 'Match 3 or more ingredients to clear the board!';
 
     const scorePct = Math.min(100, Math.round((score / Math.max(1, targetScore)) * 100));
 
@@ -1665,9 +1676,15 @@ export class OverlayManager {
           ${objStripHtml}
         </div>
 
-        <nav class="booster-dock" aria-label="Boosters">
-          ${boosterHtml}
-        </nav>
+        <div class="hud-bottom-stack">
+          <div class="hud-banner" data-role="hud-banner" role="status" aria-live="polite">
+            <div class="hud-stage-line" data-role="hud-stage">${bannerStageText}</div>
+            <div class="hud-caption-line" data-role="hud-caption">${bannerCaptionText}</div>
+          </div>
+          <nav class="booster-dock" aria-label="Boosters">
+            ${boosterHtml}
+          </nav>
+        </div>
 
         ${modalHtml}
       </section>

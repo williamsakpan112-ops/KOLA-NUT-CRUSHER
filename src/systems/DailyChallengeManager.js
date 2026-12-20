@@ -14,13 +14,13 @@ import { OBSTACLE_TYPES } from './ObstacleManager.js';
 import { SeededRandom } from './SeededRandom.js';
 
 const DAILY_TITLES = Object.freeze([
-  'Jollof Rush',
+  'Ube Harvest',
   'Palm Grove Harvest',
   'Market Bell Special',
   'Kola Welcome',
-  'Zobo Sunset',
-  'Suya Night',
-  'Puff Puff Feast',
+  'Groundnut Market',
+  'Alligator Spice',
+  'Garden Egg Basket',
 ]);
 
 function dateToKey(date = new Date()) {

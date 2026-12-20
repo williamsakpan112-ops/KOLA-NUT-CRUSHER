@@ -323,15 +323,15 @@ export const ACHIEVEMENT_CATALOG = Object.freeze([
 export const WEEKLY_EVENT_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'emerald_bloom',
-    title: 'Lagos Jollof Festival',
-    subtitle: 'Match feast tiles at your own pace to gather bonus cowries.',
+    title: 'Lagos Harvest Festival',
+    subtitle: 'Match traditional ingredients at your own pace to gather bonus cowries.',
     metric: 'crystalsCleared',
-    unitLabel: 'feast tiles cleared',
+    unitLabel: 'harvest tiles cleared',
     accentHex: '#f07124',
     tiers: Object.freeze([
-      Object.freeze({ tier: 1, label: 'Warm Pot', target: 45, coins: 35, fragments: 6, booster: null }),
+      Object.freeze({ tier: 1, label: 'Market Basket', target: 45, coins: 35, fragments: 6, booster: null }),
       Object.freeze({ tier: 2, label: 'Pepper Spark', target: 110, coins: 65, fragments: 12, booster: 'shuffle' }),
-      Object.freeze({ tier: 3, label: 'Party Feast', target: 200, coins: 110, fragments: 20, booster: 'hammer' }),
+      Object.freeze({ tier: 3, label: 'Grand Feast', target: 200, coins: 110, fragments: 20, booster: 'hammer' }),
     ]),
   }),
   Object.freeze({

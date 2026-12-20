@@ -114,7 +114,7 @@ export const LEVELS = Object.freeze([
   defineLevel({
     levelNumber: 4,
     worldId: 1,
-    name: 'Puff Puff Rush',
+    name: 'Alligator Pepper Rush',
     difficulty: 'advanced',
     moves: 28,
     timerSeconds: 90,
