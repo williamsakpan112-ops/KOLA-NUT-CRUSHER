@@ -88,8 +88,8 @@ test('SaveManager persists independent sound/music flags and volume levels', () 
 
   assert.equal(save1.getSettings().sound, true);
   assert.equal(save1.getSettings().music, true);
-  assert.equal(save1.getSettings().soundVolume, AUDIO_DEULTS.soundVolume);
-  assert.equal(save1.getSettings().musicVolume, AUDIO_DEULTS.musicVolume);
+  assert.equal(save1.getSettings().soundVolume, AUDIO_DEFAULTS.soundVolume);
+  assert.equal(save1.getSettings().musicVolume, AUDIO_DEFAULTS.musicVolume);
 
   save1.updateSettings({ sound: false, music: true, soundVolume: 0.25, musicVolume: 0.9 });
 

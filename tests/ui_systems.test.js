@@ -95,7 +95,7 @@ test('DailyChallengeManager generates deterministic seeded puzzles and tracks st
 });
 
 test('BoardManager booster helpers support Energy Pulse cross-blast, Force Swap, and +5 Moves', () => {
-  const board = new BoardManager({ rows: 8, cols: 8, moves: 10, seed: 42 });
+  const board = new BoardManager({ rows: 8, cols: 8, moves: 10, targetScore: 99999, seed: 42 });
   board.generate();
 
   // Energy Pulse clears row + column

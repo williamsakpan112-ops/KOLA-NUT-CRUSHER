@@ -1,9 +1,9 @@
 /**
- * Crystal Frontier — GameScene
+ * Kola Nut Crush — GameScene
  * Orchestrates the full decoupled match-3 puzzle engine:
  *   - BoardManager + MatchDetector + SwapManager + GravityManager
- *   - ObstacleManager (ice, stone, locked, corrupted, magical vines, multi-layer)
- *   - ObjectiveManager (collection, blight clearing, spirit rescue, score, move limit, timer)
+ *   - ObstacleManager (clay pots, mud bricks, raffia ties, ash tiles, yam vines)
+ *   - ObjectiveManager (collection, ash clearing, Mbe tortoise rescue, score, moves, timer)
  *   - Strict 13-state GameStateMachine preventing double input & conflicting tweens
  */
 
@@ -16,12 +16,15 @@ import {
   SCENE_KEYS,
 } from '../data/config.js';
 import { LEVELS, getLevelByNumber, getLevelsForWorld } from '../data/levels.js';
+import { THEME_BOOSTERS, THEME_SPECIALS, getComboPhrase } from '../data/theme.js';
 import { getWorldById } from '../data/worlds.js';
 import { detectNewlyCompletedObjectives } from '../audio/audioProfiles.js';
 import { Crystal } from '../entities/Crystal.js';
 import { BoardManager } from '../systems/BoardManager.js';
 import { GAME_STATES, GameStateMachine } from '../systems/GameStateMachine.js';
 import { OBSTACLE_TYPES } from '../systems/ObstacleManager.js';
+import { getEffectsBudget } from '../systems/PerformanceProfile.js';
+import { ensureWorldPortraitLoaded } from '../systems/WorldAssetLoader.js';
 
 function getInitialLevelNumber() {
   if (typeof window === 'undefined') return 1;
@@ -44,6 +47,7 @@ export class GameScene extends Phaser.Scene {
     this._overlaySprites = new Map();
     this._layerBadges = new Map();
     this._boardMask = null;
+    this._boardMaskShape = null;
     this._cellMetrics = null;
     this._exitMarkerGraphics = null;
 
@@ -59,11 +63,17 @@ export class GameScene extends Phaser.Scene {
     this._captionText = null;
     this._subCaptionText = null;
     this._particlePool = [];
+    this._shockwavePool = [];
+    this._beamPool = [];
+    this._floatingTextPool = [];
+    this._effectsBudget = getEffectsBudget();
 
     this._transitioning = false;
     this._paused = false;
     this._busy = false;
     this._ended = false;
+    this._lastResult = null;
+    this._runEpoch = 0;
     this._reducedMotion = false;
     this._lastCascadeCount = 0;
     this._lastDisplayedSecond = null;
@@ -90,11 +100,27 @@ export class GameScene extends Phaser.Scene {
     this._pendingLevelNumber = null;
     this._setupLevel(this._levelNumber, this._isDaily);
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this._cleanupInput());
-    this.cameras.main.fadeIn(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this._runEpoch += 1;
+      this._cleanupInput();
+      this._clearDynamicBoardObjects();
+      this.tweens.killAll();
+      this.time.removeAllEvents();
+      this._boardManager = null;
+      this._captionText = null;
+      this._subCaptionText = null;
+      this._selectionRing = null;
+      this._focusRing = null;
+      this._hintRing = null;
+      this._exitMarkerGraphics = null;
+    });
+    this.cameras.main.fadeIn(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
   }
 
   _setupLevel(levelNumber, isDaily = false) {
+    this._runEpoch += 1;
+    this.tweens.killAll();
+    this.time.removeAllEvents();
     this._clearDynamicBoardObjects();
     this._cleanupInput();
 
@@ -102,6 +128,7 @@ export class GameScene extends Phaser.Scene {
     this._paused = false;
     this._busy = false;
     this._ended = false;
+    this._lastResult = null;
     this._selectedPos = null;
     this._hoveredPos = null;
     this._hintMove = null;
@@ -109,7 +136,6 @@ export class GameScene extends Phaser.Scene {
     this._armedBooster = null;
     this._lastCascadeCount = 0;
     this._lastDisplayedSecond = null;
-    this._particlePool = [];
     this._isDaily = Boolean(isDaily);
     this._fragmentsFromPlay = 0;
     this._announcedObjectives = new Set();
@@ -128,15 +154,19 @@ export class GameScene extends Phaser.Scene {
     }
 
     this._world = getWorldById(this._level.worldId);
-    this._reducedMotion = Boolean(saveManager?.getSettings().reducedMotion);
+    const activeSettings = saveManager?.getSettings() ?? {};
+    this._reducedMotion = Boolean(activeSettings.reducedMotion);
+    this._effectsBudget = getEffectsBudget(activeSettings);
     const audioInit = this.registry.get('audioManager');
     audioInit?.setMusicDucked(false);
     audioInit?.startWorldMusic(this._world.key);
 
     const fsm = this.registry.get('fsm');
     if (fsm instanceof GameStateMachine) {
-      if (fsm.is(GAME_STATES.PAUSED)) fsm.resume();
       if (!fsm.is(GAME_STATES.INITIALIZING)) {
+        if (!fsm.canTransition(GAME_STATES.INITIALIZING)) {
+          fsm.pause();
+        }
         fsm.transition(GAME_STATES.INITIALIZING);
       }
     }
@@ -239,6 +269,23 @@ export class GameScene extends Phaser.Scene {
     this._overlaySprites.clear();
     for (const b of this._layerBadges.values()) b.destroy();
     this._layerBadges.clear();
+
+    if (this._boardMask) {
+      this._boardMask.destroy();
+      this._boardMask = null;
+    }
+    if (this._boardMaskShape) {
+      this._boardMaskShape.destroy();
+      this._boardMaskShape = null;
+    }
+    for (const p of this._particlePool) p.destroy();
+    this._particlePool = [];
+    for (const ring of this._shockwavePool) ring.gfx.destroy();
+    this._shockwavePool = [];
+    for (const beam of this._beamPool) beam.rect.destroy();
+    this._beamPool = [];
+    for (const entry of this._floatingTextPool) entry.text.destroy();
+    this._floatingTextPool = [];
   }
 
   loadLevel(levelNumber) {
@@ -305,7 +352,7 @@ export class GameScene extends Phaser.Scene {
     this.registry.get('audioManager')?.playUiTap();
     this.registry.get('overlayManager')?.hideAll();
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.MAP, { worldId: this._world?.id ?? 1 });
     });
@@ -321,7 +368,7 @@ export class GameScene extends Phaser.Scene {
     this.registry.get('audioManager')?.playUiTap();
     this.registry.get('overlayManager')?.hideAll();
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.MENU);
     });
@@ -348,7 +395,7 @@ export class GameScene extends Phaser.Scene {
     this._getCrystalViewAt(hint.b.row, hint.b.col)?.setHinted(true);
     this._drawHintRings(hint.a, hint.b);
 
-    const crystalName = CRYSTAL_TYPE_MAP[hint.crystalTypes[0]]?.name ?? 'crystals';
+    const crystalName = CRYSTAL_TYPE_MAP[hint.crystalTypes[0]]?.name ?? 'feast tiles';
     this._setCaption(
       `Hint: swap (${hint.a.row + 1},${hint.a.col + 1}) with (${hint.b.row + 1},${hint.b.col + 1}) for ${crystalName}`
     );
@@ -356,7 +403,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   regenerateBoard() {
-    if (this._busy || this._transitioning) return;
+    if (this._transitioning) return;
     this._setupLevel(this._levelNumber, this._isDaily);
     this.registry.get('audioManager')?.playShuffle();
   }
@@ -380,7 +427,7 @@ export class GameScene extends Phaser.Scene {
 
     if (count <= 0 && this._armedBooster !== boosterId) {
       audio?.playInvalidSwap();
-      this._setCaption('No charges remaining for this booster');
+      this._setCaption('No charges left for this helper');
       return;
     }
 
@@ -389,7 +436,7 @@ export class GameScene extends Phaser.Scene {
       if (!this._consumeBooster('extraMove')) return;
       const updated = this._boardManager.addExtraMoves(5, 15);
       audio?.playWorldUnlock();
-      this._setCaption('+5 Extra Moves added!');
+      this._setCaption('Welcome Kola! +5 Extra Moves added!');
       overlay?.updateHudStats({
         moves: updated.movesRemaining,
         timeRemaining: updated.timeRemaining,
@@ -408,7 +455,7 @@ export class GameScene extends Phaser.Scene {
       this._renderAllCrystals(true);
       this._renderAllObstaclesAndExitMarkers();
       audio?.playShuffle();
-      this._setCaption('Board shuffled!');
+      this._setCaption('Hand Fan breeze — board shuffled!');
       overlay?.updateHudStats({
         boosters: saveManager.data.boosters,
         armedBooster: null,
@@ -417,19 +464,19 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Targeted / armed boosters (hammer, crystalSwap, energyPulse)
+    // Targeted / armed boosters (hammer = pestle, crystalSwap = calabash, energyPulse = drum)
     this._clearSelection();
     this._clearHint();
     if (this._armedBooster === boosterId) {
       this._armedBooster = null;
-      this._setCaption('Booster cancelled');
+      this._setCaption('Helper put away');
     } else {
       this._armedBooster = boosterId;
       audio?.playSelect();
       const hints = {
-        hammer: 'Hammer armed — tap any tile or obstacle to smash',
-        energyPulse: 'Pulse armed — tap any tile to clear its row & column',
-        crystalSwap: 'Swap armed — select two adjacent crystals to force-swap',
+        hammer: `${THEME_BOOSTERS.hammer.fullName} ready — tap any tile or clay pot`,
+        energyPulse: `${THEME_BOOSTERS.energyPulse.fullName} ready — tap any tile to clear row & column`,
+        crystalSwap: `${THEME_BOOSTERS.crystalSwap.name} ready — pick two adjacent tiles to swap`,
       };
       this._setCaption(hints[boosterId] ?? 'Select a target tile');
     }
@@ -437,10 +484,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   useExtraMovesRescue() {
-    if (!this._ended) return;
+    if (!this._ended || this._lastResult === 'victory' || !this._boardManager) return;
     if (!this._consumeBooster('extraMove')) return;
 
     this._ended = false;
+    this._lastResult = null;
+    this._lastDisplayedSecond = null;
     const updated = this._boardManager.addExtraMoves(5, 15);
     const fsm = this.registry.get('fsm');
     if (fsm instanceof GameStateMachine) {
@@ -465,15 +514,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   _handleSettingChange(key) {
-    if (key === 'reducedMotion') {
-      const saveManager = this.registry.get('saveManager');
-      this._reducedMotion = Boolean(saveManager?.getSettings().reducedMotion);
+    const saveManager = this.registry.get('saveManager');
+    if (key === 'reducedMotion' || key === 'performanceMode') {
+      const settings = saveManager?.getSettings() ?? {};
+      this._reducedMotion = Boolean(settings.reducedMotion);
+      this._effectsBudget = getEffectsBudget(settings);
       if (typeof document !== 'undefined') {
         document.body.classList.toggle('reduced-motion', this._reducedMotion);
       }
       for (const view of this._crystalViews.values()) {
         view.setReducedMotion(this._reducedMotion);
       }
+      this._rebuildFxPools();
     } else if (key === 'music') {
       this.registry.get('audioManager')?.syncMusicSetting();
     }
@@ -482,20 +534,30 @@ export class GameScene extends Phaser.Scene {
   _buildStageBackground() {
     const { width, height } = this.scale;
     const bgKey = this._world?.backgroundKey ?? ASSET_KEYS.VALLEY_PORTRAIT;
-    const dimColor = this._world?.palette?.dimTint ?? 0x061612;
+    const dimColor = this._world?.palette?.dimTint ?? 0x3d2214;
 
     if (this.textures.exists(bgKey)) {
-      const bg = this.add.image(width / 2, height / 2, bgKey);
+      const bg = this.add.image(width / 2, height / 2, bgKey).setDepth(0);
       const coverScale = Math.max(width / bg.width, height / bg.height);
       bg.setScale(coverScale);
     } else {
-      const fallback = this.add.graphics();
-      fallback.fillGradientStyle(0x133830, 0x133830, 0x071713, 0x071713, 1);
+      const fallback = this.add.graphics().setDepth(0);
+      fallback.fillGradientStyle(0x8f4f1c, 0x006e41, 0x3d2214, 0x241208, 1);
       fallback.fillRect(0, 0, width, height);
+
+      const expectedWorldId = this._world?.id;
+      ensureWorldPortraitLoaded(this, bgKey, () => {
+        if (this._world?.id !== expectedWorldId || !this.scene?.isActive()) return;
+        const bg = this.add.image(width / 2, height / 2, bgKey);
+        const coverScale = Math.max(width / bg.width, height / bg.height);
+        bg.setScale(coverScale);
+        this.children.sendToBack(bg);
+        fallback.destroy();
+      });
     }
 
-    const wash = this.add.graphics();
-    wash.fillStyle(dimColor, 0.56);
+    const wash = this.add.graphics().setDepth(0.2);
+    wash.fillStyle(dimColor, 0.48);
     wash.fillRect(0, 0, width, height);
   }
 
@@ -516,33 +578,38 @@ export class GameScene extends Phaser.Scene {
 
     this._cellMetrics = { rows, cols, cellGap, cellSize, boardX, boardY, gridW, gridH, innerPad };
 
+    const fx = boardX - innerPad;
+    const fy = boardY - innerPad;
+    const fw = gridW + innerPad * 2;
+    const fh = gridH + innerPad * 2;
+
     const frame = this.add.graphics();
-    frame.fillStyle(0x05130f, 0.52);
-    frame.fillRoundedRect(
-      boardX - innerPad,
-      boardY - innerPad + 6,
-      gridW + innerPad * 2,
-      gridH + innerPad * 2,
-      20
-    );
-    const panelHex = Number.parseInt((this._world?.palette?.panel ?? '#12322b').replace('#', ''), 16);
-    const borderHex = Number.parseInt((this._world?.palette?.border ?? '#c89b45').replace('#', ''), 16);
-    frame.fillStyle(panelHex, 0.92);
-    frame.fillRoundedRect(
-      boardX - innerPad,
-      boardY - innerPad,
-      gridW + innerPad * 2,
-      gridH + innerPad * 2,
-      20
-    );
-    frame.lineStyle(2.5, borderHex, 0.78);
-    frame.strokeRoundedRect(
-      boardX - innerPad,
-      boardY - innerPad,
-      gridW + innerPad * 2,
-      gridH + innerPad * 2,
-      20
-    );
+    // Warm grounded drop shadow
+    frame.fillStyle(0x241208, 0.56);
+    frame.fillRoundedRect(fx - 2, fy + 6, fw + 4, fh + 2, 22);
+
+    // Warm Aso-oke outer trim (Nigerian green + gold + white + sunset orange motif)
+    frame.fillStyle(0x008751, 0.96);
+    frame.fillRoundedRect(fx - 5, fy - 5, fw + 10, fh + 10, 23);
+    frame.lineStyle(3, 0xf5b82e, 0.96);
+    frame.strokeRoundedRect(fx - 5, fy - 5, fw + 10, fh + 10, 23);
+
+    // Subtle geometric Aso-oke diamond ticks along top & bottom board borders
+    const tickStep = 28;
+    for (let tx = fx + 22; tx <= fx + fw - 22; tx += tickStep) {
+      const col = Math.floor(tx / tickStep) % 3 === 0 ? 0xfffdf7 : Math.floor(tx / tickStep) % 3 === 1 ? 0xf5b82e : 0xf07124;
+      frame.fillStyle(col, 0.9);
+      frame.fillRect(tx - 5, fy - 4, 10, 3);
+      frame.fillRect(tx - 5, fy + fh + 1, 10, 3);
+    }
+
+    // Inner carved earth board backing
+    const panelHex = Number.parseInt((this._world?.palette?.panel ?? '#3d2214').replace('#', ''), 16);
+    const borderHex = Number.parseInt((this._world?.palette?.border ?? '#f5b82e').replace('#', ''), 16);
+    frame.fillStyle(panelHex, 0.94);
+    frame.fillRoundedRect(fx, fy, fw, fh, 18);
+    frame.lineStyle(2.2, borderHex, 0.85);
+    frame.strokeRoundedRect(fx, fy, fw, fh, 18);
 
     for (let row = 0; row < rows; row += 1) {
       for (let col = 0; col < cols; col += 1) {
@@ -551,7 +618,7 @@ export class GameScene extends Phaser.Scene {
         cellBg.setDisplaySize(cellSize, cellSize);
         cellBg.setDepth(1);
         if ((row + col) % 2 === 1) {
-          cellBg.setAlpha(0.76);
+          cellBg.setAlpha(0.78);
         }
       }
     }
@@ -561,6 +628,7 @@ export class GameScene extends Phaser.Scene {
     const maskShape = this.make.graphics();
     maskShape.fillStyle(0xffffff);
     maskShape.fillRoundedRect(boardX - 6, boardY - 6, gridW + 12, gridH + 12, 12);
+    this._boardMaskShape = maskShape;
     this._boardMask = maskShape.createGeometryMask();
 
     this._selectionRing = this.add.graphics().setDepth(6.5).setVisible(false);
@@ -568,20 +636,25 @@ export class GameScene extends Phaser.Scene {
     this._hintRing = this.add.graphics().setDepth(6.5).setVisible(false);
 
     this._captionText = this.add
-      .text(width / 2, boardY + gridH + innerPad + 30, '', {
+      .text(width / 2, boardY + gridH + innerPad + 29, '', {
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
-        fontSize: '13.5px',
-        color: PALETTE.ivory,
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#fffdf7',
+        backgroundColor: 'rgba(36, 18, 8, 0.82)',
+        padding: { x: 10, y: 4 },
         align: 'center',
         wordWrap: { width: width - 48, useAdvancedWrap: true },
       })
       .setOrigin(0.5);
 
     this._subCaptionText = this.add
-      .text(width / 2, boardY + gridH + innerPad + 56, '', {
+      .text(width / 2, boardY + gridH + innerPad + 58, '', {
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
-        fontSize: '11.5px',
-        color: PALETTE.mistText,
+        fontSize: '12px',
+        color: '#f7e5c6',
+        backgroundColor: 'rgba(36, 18, 8, 0.68)',
+        padding: { x: 8, y: 3 },
         align: 'center',
         wordWrap: { width: width - 48, useAdvancedWrap: true },
       })
@@ -664,8 +737,8 @@ export class GameScene extends Phaser.Scene {
         (obj) => obj.type === 'rescue_spirits'
       );
       if (hasSpirits) {
-        const baseY = boardY + gridH + 5;
-        this._exitMarkerGraphics.fillStyle(0x2dd4bf, 0.9);
+        const baseY = boardY + gridH + 6;
+        this._exitMarkerGraphics.fillStyle(0xf5b82e, 0.94);
         for (let c = 0; c < cols; c += 1) {
           const { x } = this._cellCenter(rows - 1, c);
           this._exitMarkerGraphics.fillTriangle(x - 6, baseY - 2, x + 6, baseY - 2, x, baseY + 6);
@@ -682,7 +755,7 @@ export class GameScene extends Phaser.Scene {
         fontSize: '11px',
         fontStyle: 'bold',
         color,
-        stroke: '#071713',
+        stroke: '#241208',
         strokeThickness: 4,
       })
       .setOrigin(0.5)
@@ -690,13 +763,53 @@ export class GameScene extends Phaser.Scene {
     this._layerBadges.set(key, badge);
   }
 
+  _rebuildFxPools() {
+    for (const p of this._particlePool) p.destroy();
+    this._particlePool = [];
+    for (const ring of this._shockwavePool) ring.gfx.destroy();
+    this._shockwavePool = [];
+    for (const beam of this._beamPool) beam.rect.destroy();
+    this._beamPool = [];
+    for (const entry of this._floatingTextPool) entry.text.destroy();
+    this._floatingTextPool = [];
+    this._buildParticlePool();
+  }
+
   _buildParticlePool() {
-    for (let i = 0; i < 64; i += 1) {
+    const budget = this._effectsBudget ?? getEffectsBudget();
+    for (let i = 0; i < budget.particlePoolSize; i += 1) {
       const p = this.add.image(0, 0, ASSET_KEYS.PARTICLE_GLOW);
       p.setBlendMode(Phaser.BlendModes.ADD);
       p.setVisible(false);
       p.setDepth(10);
       this._particlePool.push(p);
+    }
+    for (let i = 0; i < budget.shockwavePoolSize; i += 1) {
+      const gfx = this.add.graphics().setDepth(9.5).setVisible(false);
+      this._shockwavePool.push({ gfx, active: false });
+    }
+    for (let i = 0; i < budget.beamPoolSize; i += 1) {
+      const rect = this.add
+        .rectangle(0, 0, 10, 10, 0xf5b82e, 0.62)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(9.2)
+        .setVisible(false);
+      this._beamPool.push({ rect, active: false });
+    }
+    for (let i = 0; i < budget.floatingTextPoolSize; i += 1) {
+      const text = this.add
+        .text(0, 0, '', {
+          fontFamily: '"Baloo 2", "Plus Jakarta Sans", system-ui, sans-serif',
+          fontSize: '19px',
+          fontStyle: 'bold',
+          color: PALETTE.sunstoneGold,
+          stroke: '#241208',
+          strokeThickness: 4.5,
+        })
+        .setOrigin(0.5)
+        .setDepth(12)
+        .setVisible(false);
+      this._floatingTextPool.push({ text, active: false });
     }
   }
 
@@ -706,16 +819,21 @@ export class GameScene extends Phaser.Scene {
     return Number.parseInt(raw.replace('#', ''), 16);
   }
 
-  _shakeBoard(intensityPx = 3, durationMs = 110) {
-    if (this._reducedMotion || !this.cameras?.main) return;
-    const ratio = Math.min(0.0085, intensityPx / Math.max(this.scale.width, 540));
-    this.cameras.main.shake(durationMs, ratio);
+  _shakeBoard(intensityPx = 2, durationMs = 95) {
+    if (!this._effectsBudget?.cameraShakeEnabled || this._reducedMotion || !this.cameras?.main) return;
+    // Gentle capped shake (no harsh jarring flashes or heavy rumble)
+    const gentlePx = Math.min(2.2, intensityPx * 0.52);
+    const ratio = Math.min(0.0042, gentlePx / Math.max(this.scale.width, 540));
+    this.cameras.main.shake(Math.min(120, durationMs), ratio);
   }
 
-  _emitShockwave(x, y, tintHex = 0xffe07a, maxRadius = 64, durationMs = 340) {
-    if (this._reducedMotion) return;
-    const ring = this.add.graphics().setDepth(9.5);
-    ring.setPosition(x, y);
+  _emitShockwave(x, y, tintHex = 0xffe07a, maxRadius = 60, durationMs = 340) {
+    if (!this._effectsBudget?.shockwavesEnabled || this._reducedMotion) return;
+    const slot = this._shockwavePool.find((item) => !item.active);
+    if (!slot) return;
+    slot.active = true;
+    const ring = slot.gfx;
+    ring.setPosition(x, y).setVisible(true);
     const state = { progress: 0 };
     this.tweens.add({
       targets: state,
@@ -725,41 +843,95 @@ export class GameScene extends Phaser.Scene {
       onUpdate: () => {
         const t = state.progress;
         const r = 10 + (maxRadius - 10) * t;
-        const alpha = (1 - t) * 0.85;
+        const alpha = (1 - t) * 0.62;
         ring.clear();
-        ring.lineStyle(Math.max(1.2, 4.5 * (1 - t)), tintHex, alpha);
+        ring.lineStyle(Math.max(1.2, 4 * (1 - t)), tintHex, alpha);
         ring.strokeCircle(0, 0, r);
       },
-      onComplete: () => ring.destroy(),
+      onComplete: () => {
+        ring.clear();
+        ring.setVisible(false);
+        slot.active = false;
+      },
     });
   }
 
   _emitCrossBeam(row, col, tintHex = 0x2dd4bf) {
-    if (this._reducedMotion || !this._cellMetrics) return;
+    if (!this._effectsBudget?.crossBeamsEnabled || this._reducedMotion || !this._cellMetrics) return;
+    const slots = this._beamPool.filter((item) => !item.active);
+    if (slots.length < 2) return;
+    const [hSlot, vSlot] = slots;
     const { boardX, boardY, gridW, gridH, cellSize } = this._cellMetrics;
     const center = this._cellCenter(row, col);
 
-    const hBeam = this.add.rectangle(boardX + gridW / 2, center.y, gridW + 12, cellSize * 0.56, tintHex, 0.82);
-    hBeam.setBlendMode(Phaser.BlendModes.ADD).setDepth(9.2);
+    hSlot.active = true;
+    hSlot.rect
+      .setPosition(boardX + gridW / 2, center.y)
+      .setSize(gridW + 12, cellSize * 0.56)
+      .setFillStyle(tintHex, 0.82)
+      .setScale(1, 1)
+      .setAlpha(0.82)
+      .setVisible(true);
 
-    const vBeam = this.add.rectangle(center.x, boardY + gridH / 2, cellSize * 0.56, gridH + 12, tintHex, 0.82);
-    vBeam.setBlendMode(Phaser.BlendModes.ADD).setDepth(9.2);
+    vSlot.active = true;
+    vSlot.rect
+      .setPosition(center.x, boardY + gridH / 2)
+      .setSize(cellSize * 0.56, gridH + 12)
+      .setFillStyle(tintHex, 0.82)
+      .setScale(1, 1)
+      .setAlpha(0.82)
+      .setVisible(true);
 
     this.tweens.add({
-      targets: hBeam,
+      targets: hSlot.rect,
       scaleY: 0.08,
       alpha: 0,
       duration: 320,
       ease: 'Cubic.easeOut',
-      onComplete: () => hBeam.destroy(),
+      onComplete: () => {
+        hSlot.rect.setVisible(false);
+        hSlot.active = false;
+      },
     });
     this.tweens.add({
-      targets: vBeam,
+      targets: vSlot.rect,
       scaleX: 0.08,
       alpha: 0,
       duration: 320,
       ease: 'Cubic.easeOut',
-      onComplete: () => vBeam.destroy(),
+      onComplete: () => {
+        vSlot.rect.setVisible(false);
+        vSlot.active = false;
+      },
+    });
+  }
+
+  _emitLineBeam(orientation, row, col, tintHex = 0xfef08a) {
+    if (!this._effectsBudget?.crossBeamsEnabled || this._reducedMotion || !this._cellMetrics) return;
+    const slot = this._beamPool.find((item) => !item.active);
+    if (!slot) return;
+    const { boardX, boardY, gridW, gridH, cellSize } = this._cellMetrics;
+    const center = this._cellCenter(row, col);
+    slot.active = true;
+    const isH = orientation === 'horizontal';
+    slot.rect
+      .setPosition(isH ? boardX + gridW / 2 : center.x, isH ? center.y : boardY + gridH / 2)
+      .setSize(isH ? gridW + 12 : cellSize * 0.56, isH ? cellSize * 0.56 : gridH + 12)
+      .setFillStyle(tintHex, 0.85)
+      .setScale(1, 1)
+      .setAlpha(0.85)
+      .setVisible(true);
+
+    this.tweens.add({
+      targets: slot.rect,
+      ...(isH ? { scaleY: 0.08 } : { scaleX: 0.08 }),
+      alpha: 0,
+      duration: 300,
+      ease: 'Cubic.easeOut',
+      onComplete: () => {
+        slot.rect.setVisible(false);
+        slot.active = false;
+      },
     });
   }
 
@@ -771,9 +943,9 @@ export class GameScene extends Phaser.Scene {
     this.registry.get('audioManager')?.playObjectiveComplete();
     const { width } = this.scale;
     const topY = (this._cellMetrics?.boardY ?? 180) + 26;
-    const label = newlyDone.length > 1 ? 'Goals Complete!' : `${newlyDone[0].label} Complete!`;
-    this._showFloatingText(width / 2, topY, label, '#7df5e2', '19px');
-    this._emitShockwave(width / 2, topY, 0x2dd4bf, 92, 420);
+    const label = newlyDone.length > 1 ? 'Goals Complete!' : `${newlyDone[0].label} Done!`;
+    this._showFloatingText(width / 2, topY, label, '#ffe07a', '20px');
+    this._emitShockwave(width / 2, topY, 0x00a862, 86, 400);
   }
 
   _playVictoryCelebration() {
@@ -787,25 +959,27 @@ export class GameScene extends Phaser.Scene {
     }
 
     const { boardX, boardY, gridW, gridH } = this._cellMetrics;
-    const colors = [0xfcd34d, 0x2dd4bf, 0xffe07a, 0x99f6e4];
+    const colors = [0x008751, 0xf5b82e, 0xf07124, 0xfffdf7];
     for (let i = 0; i < 4; i += 1) {
-      this.time.delayedCall(i * 150, () => {
+      this.time.delayedCall(i * 160, () => {
         if (!this.scene?.isActive()) return;
         const bx = boardX + gridW * (0.2 + Math.random() * 0.6);
         const by = boardY + gridH * (0.2 + Math.random() * 0.55);
         const color = colors[i % colors.length];
         this._emitBurst(bx, by, color, 8);
-        this._emitShockwave(bx, by, color, 78, 420);
+        this._emitShockwave(bx, by, color, 74, 420);
       });
     }
   }
 
   _emitBurst(x, y, tintHex = 0xffe07a, count = 5) {
-    if (this._reducedMotion) return;
+    const cap = this._effectsBudget?.maxBurstParticles ?? 0;
+    if (this._reducedMotion || cap <= 0) return;
+    const targetCount = Math.min(count, cap);
     let emitted = 0;
     for (const p of this._particlePool) {
       if (p.visible) continue;
-      const angle = (Math.PI * 2 * emitted) / count + Math.random() * 0.45;
+      const angle = (Math.PI * 2 * emitted) / targetCount + Math.random() * 0.45;
       const dist = Phaser.Math.FloatBetween(18, 46);
       p.setPosition(x, y);
       p.setTint(tintHex);
@@ -827,22 +1001,22 @@ export class GameScene extends Phaser.Scene {
       });
 
       emitted += 1;
-      if (emitted >= count) break;
+      if (emitted >= targetCount) break;
     }
   }
 
   _showFloatingText(x, y, label, color = PALETTE.sunstoneGold, fontSize = '17px') {
-    const txt = this.add
-      .text(x, y, label, {
-        fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
-        fontSize,
-        fontStyle: 'bold',
-        color,
-        stroke: '#061511',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5)
-      .setDepth(12);
+    const slot = this._floatingTextPool.find((item) => !item.active);
+    if (!slot) return;
+    slot.active = true;
+    const txt = slot.text;
+    txt
+      .setPosition(x, y)
+      .setText(label)
+      .setColor(color)
+      .setFontSize(fontSize)
+      .setAlpha(1)
+      .setVisible(true);
 
     this.tweens.add({
       targets: txt,
@@ -850,7 +1024,10 @@ export class GameScene extends Phaser.Scene {
       alpha: 0,
       duration: this._reducedMotion ? 360 : 680,
       ease: 'Cubic.easeOut',
-      onComplete: () => txt.destroy(),
+      onComplete: () => {
+        txt.setVisible(false);
+        slot.active = false;
+      },
     });
   }
 
@@ -879,6 +1056,7 @@ export class GameScene extends Phaser.Scene {
     if (!this._boardMask) return;
     view.sprite.setMask(this._boardMask);
     view.halo.setMask(this._boardMask);
+    view.specialBadge?.setMask(this._boardMask);
   }
 
   _renderAllCrystals(animateIn = false) {
@@ -930,8 +1108,8 @@ export class GameScene extends Phaser.Scene {
       if (!model || model.isObstacle || model.locked) {
         this._setCaption(
           model?.isObstacle
-            ? 'Stone barrier — match adjacent crystals or use Hammer'
-            : 'Locked crystal — match or break its barrier first'
+            ? 'Laterite mud brick — match nearby or tap with Wooden Pestle'
+            : 'Raffia-tied tile — match or loosen the tie first'
         );
         this.registry.get('audioManager')?.playInvalidSwap();
         return;
@@ -939,42 +1117,58 @@ export class GameScene extends Phaser.Scene {
 
       this._focusRing?.setVisible(false);
       this._focusPos = { ...cell };
+
+      // Ignore secondary touches while another pointer owns an active drag
+      if (this._dragState && this._dragState.pointerId !== pointer.id) return;
+
+      const isReselectSameCell =
+        this._selectedPos &&
+        this._selectedPos.row === cell.row &&
+        this._selectedPos.col === cell.col;
+
+      if (this._selectedPos && !isReselectSameCell && this._boardManager.isAdjacent(this._selectedPos, cell)) {
+        const from = { ...this._selectedPos };
+        this._dragState = null;
+        this._clearSelection();
+        if (this._armedBooster === 'crystalSwap') {
+          this._executeForceSwap(from, cell);
+        } else {
+          this._executeTurn(from, cell);
+        }
+        return;
+      }
+
+      // Keep _dragState alive even on same-cell press so users can swipe from a selected crystal
       this._dragState = {
+        pointerId: pointer.id,
         startX: pointer.x,
         startY: pointer.y,
         cell,
         swapped: false,
+        deselectOnUp: Boolean(isReselectSameCell),
       };
 
-      if (this._selectedPos) {
-        if (this._selectedPos.row === cell.row && this._selectedPos.col === cell.col) {
-          this._clearSelection();
-          this._dragState = null;
-          return;
-        }
-        if (this._boardManager.isAdjacent(this._selectedPos, cell)) {
-          const from = { ...this._selectedPos };
-          this._dragState = null;
-          this._clearSelection();
-          if (this._armedBooster === 'crystalSwap') {
-            this._armedBooster = null;
-            this._executeForceSwap(from, cell);
-          } else {
-            this._executeTurn(from, cell);
-          }
-          return;
-        }
+      if (!isReselectSameCell) {
+        this._selectCell(cell);
       }
-
-      this._selectCell(cell);
     };
 
     this._onPointerMove = (pointer) => {
       if (this._paused || this._transitioning || this._ended) return;
-      const hoverCell = this._pointerToCell(pointer.x, pointer.y);
-      this._updateHover(hoverCell);
+      if (!this._busy) {
+        const hoverCell = this._pointerToCell(pointer.x, pointer.y);
+        this._updateHover(hoverCell);
+      }
 
-      if (!this._dragState || this._dragState.swapped || this._busy || !pointer.isDown) return;
+      if (
+        !this._dragState ||
+        this._dragState.pointerId !== pointer.id ||
+        this._dragState.swapped ||
+        this._busy ||
+        !pointer.isDown
+      ) {
+        return;
+      }
 
       const dx = pointer.x - this._dragState.startX;
       const dy = pointer.y - this._dragState.startY;
@@ -992,11 +1186,21 @@ export class GameScene extends Phaser.Scene {
 
       if (!this._boardManager.inBounds(targetRow, targetCol)) return;
       this._clearSelection();
-      this._executeTurn(from, { row: targetRow, col: targetCol });
+      if (this._armedBooster === 'crystalSwap') {
+        this._executeForceSwap(from, { row: targetRow, col: targetCol });
+      } else {
+        this._executeTurn(from, { row: targetRow, col: targetCol });
+      }
     };
 
-    this._onPointerUp = () => {
+    this._onPointerUp = (pointer) => {
+      if (!this._dragState) return;
+      if (pointer && this._dragState.pointerId !== pointer.id) return;
+      const shouldDeselect = this._dragState.deselectOnUp && !this._dragState.swapped;
       this._dragState = null;
+      if (shouldDeselect && !this._busy && !this._paused && !this._ended) {
+        this._clearSelection();
+      }
     };
 
     this._onKeyDown = (event) => {
@@ -1020,13 +1224,33 @@ export class GameScene extends Phaser.Scene {
           const from = { ...this._selectedPos };
           this._focusPos = next;
           this._clearSelection();
-          this._executeTurn(from, next);
+          if (this._armedBooster === 'crystalSwap') {
+            this._executeForceSwap(from, next);
+          } else {
+            this._executeTurn(from, next);
+          }
         } else {
           this._focusPos = next;
           this._drawFocusRing(next);
         }
       } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
+        if (this._armedBooster === 'hammer' || this._armedBooster === 'energyPulse') {
+          const boosterType = this._armedBooster;
+          this._armedBooster = null;
+          this._executeBoosterBlast(boosterType, { ...this._focusPos });
+          return;
+        }
+        const model = this._boardManager.getCell(this._focusPos.row, this._focusPos.col);
+        if (!model || model.isObstacle || model.locked) {
+          this._setCaption(
+            model?.isObstacle
+              ? 'Laterite mud brick — match nearby or tap with Wooden Pestle'
+              : 'Raffia-tied tile — match or loosen the tie first'
+          );
+          this.registry.get('audioManager')?.playInvalidSwap();
+          return;
+        }
         if (
           this._selectedPos &&
           this._selectedPos.row === this._focusPos.row &&
@@ -1099,9 +1323,17 @@ export class GameScene extends Phaser.Scene {
     this._selectionRing.setVisible(true);
 
     if (model) {
-      const def = CRYSTAL_TYPE_MAP[model.type];
-      if (def) {
-        this._setCaption(`${def.name} selected — swap with an adjacent gem`);
+      if (model.specialType === 'prism') {
+        this._setCaption(`${THEME_SPECIALS.prism.name} selected — swap with any neighbor!`);
+      } else if (model.specialType) {
+        const def = CRYSTAL_TYPE_MAP[model.type];
+        const specialName = THEME_SPECIALS[model.specialType]?.name ?? 'Special';
+        this._setCaption(`${specialName} (${def?.name ?? 'Feast Tile'}) — swap to unleash!`);
+      } else {
+        const def = CRYSTAL_TYPE_MAP[model.type];
+        if (def) {
+          this._setCaption(`${def.name} selected — swap with an adjacent tile`);
+        }
       }
     }
 
@@ -1130,7 +1362,7 @@ export class GameScene extends Phaser.Scene {
   _drawHintRings(a, b) {
     const { cellSize } = this._cellMetrics;
     this._hintRing.clear();
-    this._hintRing.lineStyle(3, 0x2dd4bf, 0.96);
+    this._hintRing.lineStyle(3, 0x00c975, 0.96);
     for (const pos of [a, b]) {
       const { x, y } = this._cellCenter(pos.row, pos.col);
       this._hintRing.strokeRoundedRect(
@@ -1148,7 +1380,7 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this._cellCenter(cell.row, cell.col);
     const { cellSize } = this._cellMetrics;
     this._focusRing.clear();
-    this._focusRing.lineStyle(2, 0x2dd4bf, 0.9);
+    this._focusRing.lineStyle(2.5, 0xffe07a, 0.92);
     this._focusRing.strokeRoundedRect(
       x - cellSize / 2 + 3,
       y - cellSize / 2 + 3,
@@ -1171,6 +1403,7 @@ export class GameScene extends Phaser.Scene {
 
   _finishGame(status) {
     this._ended = true;
+    this._lastResult = status;
     const audio = this.registry.get('audioManager');
     const overlay = this.registry.get('overlayManager');
     const pm = this.registry.get('progressionManager');
@@ -1254,15 +1487,14 @@ export class GameScene extends Phaser.Scene {
 
   async _executeBoosterBlast(boosterId, cell) {
     if (this._busy || this._paused || this._ended) return;
-    if (!this._consumeBooster(boosterId)) return;
 
     const saveManager = this.registry.get('saveManager');
     const overlay = this.registry.get('overlayManager');
     const audio = this.registry.get('audioManager');
-    overlay?.updateHudStats({
-      boosters: saveManager.data.boosters,
-      armedBooster: null,
-    });
+    if ((saveManager?.data?.boosters?.[boosterId] ?? 0) <= 0) {
+      overlay?.updateHudStats({ armedBooster: null });
+      return;
+    }
 
     this._busy = true;
     const blastType = boosterId === 'energyPulse' ? 'pulse' : 'hammer';
@@ -1273,37 +1505,58 @@ export class GameScene extends Phaser.Scene {
       damage: 1,
       consumeMove: false,
     });
-
-    const centerPt = this._cellCenter(cell.row, cell.col);
-    if (blastType === 'pulse') {
-      this._setCaption('Energy Pulse activated!');
-      this._emitCrossBeam(cell.row, cell.col, 0x2dd4bf);
-      this._emitShockwave(centerPt.x, centerPt.y, 0x2dd4bf, 96, 380);
-      this._emitBurst(centerPt.x, centerPt.y, 0x2dd4bf, 12);
-      this._shakeBoard(4.5, 160);
-    } else {
-      this._setCaption('Hammer smash!');
-      this._emitShockwave(centerPt.x, centerPt.y, 0xfcd34d, 74, 300);
-      this._emitBurst(centerPt.x, centerPt.y, 0xfcd34d, 10);
-      this._shakeBoard(3.8, 125);
+    if (!outcome.valid) {
+      this._busy = false;
+      overlay?.updateHudStats({ armedBooster: null });
+      return;
     }
-    audio?.playSpecialPiece(blastType);
 
-    await this._animateResolutionSteps(outcome);
-    this._afterResolutionOutcome(outcome, boosterId === 'energyPulse' ? 'Energy Pulse cleared row & column!' : 'Hammer smashed tile!');
-  }
-
-  async _executeForceSwap(a, b) {
-    if (this._busy || this._paused || this._ended) return;
-    if (!this._consumeBooster('crystalSwap')) return;
-
-    const saveManager = this.registry.get('saveManager');
-    const overlay = this.registry.get('overlayManager');
-    const audio = this.registry.get('audioManager');
+    if (!this._consumeBooster(boosterId)) {
+      this._busy = false;
+      return;
+    }
+    this._transitionFsm(GAME_STATES.SWAPPING);
+    this._transitionFsm(GAME_STATES.VALIDATING);
     overlay?.updateHudStats({
       boosters: saveManager.data.boosters,
       armedBooster: null,
     });
+
+    const centerPt = this._cellCenter(cell.row, cell.col);
+    if (blastType === 'pulse') {
+      this._setCaption('Talking Drum beats! Row & column cleared!');
+      this._emitCrossBeam(cell.row, cell.col, 0xf07124);
+      this._emitShockwave(centerPt.x, centerPt.y, 0xf5b82e, 90, 380);
+      this._emitBurst(centerPt.x, centerPt.y, 0xf5b82e, 10);
+      this._shakeBoard(2.2, 110);
+    } else {
+      this._setCaption('Wooden Pestle tap!');
+      this._emitShockwave(centerPt.x, centerPt.y, 0xf5b82e, 70, 300);
+      this._emitBurst(centerPt.x, centerPt.y, 0xf07124, 9);
+      this._shakeBoard(1.8, 95);
+    }
+    audio?.playSpecialPiece(blastType);
+
+    const epoch = this._runEpoch;
+    await this._animateResolutionSteps(outcome, epoch);
+    if (epoch !== this._runEpoch || !this._boardManager) return;
+    this._afterResolutionOutcome(
+      outcome,
+      boosterId === 'energyPulse' ? 'Talking Drum cleared row & column!' : 'Wooden Pestle cleared tile!'
+    );
+  }
+
+  async _executeForceSwap(a, b) {
+    if (this._busy || this._paused || this._ended) return;
+
+    const saveManager = this.registry.get('saveManager');
+    const overlay = this.registry.get('overlayManager');
+    const audio = this.registry.get('audioManager');
+    if ((saveManager?.data?.boosters?.crystalSwap ?? 0) <= 0) {
+      this._armedBooster = null;
+      overlay?.updateHudStats({ armedBooster: null });
+      return;
+    }
 
     this._busy = true;
     const viewA = this._getCrystalViewAt(a.row, a.col);
@@ -1311,13 +1564,30 @@ export class GameScene extends Phaser.Scene {
     const posA = this._cellCenter(a.row, a.col);
     const posB = this._cellCenter(b.row, b.col);
 
+    // Validate before consuming the booster so locked/invalid attempts never burn a charge
     const outcome = this._boardManager.forceSwapAndResolve(a, b);
     if (!outcome.valid) {
+      this._setCaption(
+        outcome.reason === 'locked'
+          ? 'Blocked — try swapping unlocked feast tiles'
+          : 'Select two adjacent unlocked tiles'
+      );
+      audio?.playInvalidSwap();
       this._busy = false;
       return;
     }
 
+    this._armedBooster = null;
+    this._consumeBooster('crystalSwap');
+    this._transitionFsm(GAME_STATES.SWAPPING);
+    this._transitionFsm(GAME_STATES.VALIDATING);
+    overlay?.updateHudStats({
+      boosters: saveManager.data.boosters,
+      armedBooster: null,
+    });
+
     audio?.playSpecialPiece('swap');
+    const epoch = this._runEpoch;
     if (viewA && viewB) {
       viewA.syncModel(b.row, b.col, posB.x, posB.y);
       viewB.syncModel(a.row, a.col, posA.x, posA.y);
@@ -1325,22 +1595,56 @@ export class GameScene extends Phaser.Scene {
         viewA.animateSwapTo(posB.x, posB.y, GAME_CONFIG.animation.swapDurationMs, true),
         viewB.animateSwapTo(posA.x, posA.y, GAME_CONFIG.animation.swapDurationMs, false),
       ]);
+      if (epoch !== this._runEpoch || !this._boardManager) return;
     }
 
-    await this._animateResolutionSteps(outcome);
-    this._afterResolutionOutcome(outcome, 'Force swap complete!');
+    await this._animateResolutionSteps(outcome, epoch);
+    if (epoch !== this._runEpoch || !this._boardManager) return;
+    this._afterResolutionOutcome(outcome, 'Calabash swap complete!');
   }
 
-  async _animateResolutionSteps(outcome) {
+  async _animateResolutionSteps(outcome, epoch = this._runEpoch) {
     const audio = this.registry.get('audioManager');
     const overlay = this.registry.get('overlayManager');
     for (let i = 0; i < outcome.steps.length; i += 1) {
+      if (epoch !== this._runEpoch || !this._boardManager) return;
       const step = outcome.steps[i];
       this._transitionFsm(GAME_STATES.MATCHING);
+      const stepPhrase = getComboPhrase(step.cascadeLevel);
+      this._setCaption(
+        step.cascadeLevel > 1
+          ? `${stepPhrase} (×${step.cascadeLevel})`
+          : step.specialsTriggered?.length > 0
+          ? `${THEME_SPECIALS[step.specialsTriggered[0].specialType]?.name ?? 'Special'} unleashed!`
+          : `Matching ${step.removedIds.length} feast tiles...`
+      );
       audio?.playCascadeMatch(
         Math.max(3, step.removedIds.length + step.obstacleEvents.damaged.length),
         step.cascadeLevel
       );
+
+      if (Array.isArray(step.specialsTriggered) && step.specialsTriggered.length > 0) {
+        audio?.playSpecialPiece(step.specialsTriggered[0].specialType);
+        for (const trig of step.specialsTriggered) {
+          const tPt = this._cellCenter(trig.row, trig.col);
+          if (trig.specialType === 'beam_h') {
+            this._emitLineBeam('horizontal', trig.row, trig.col, 0xff6b2b);
+          } else if (trig.specialType === 'beam_v') {
+            this._emitLineBeam('vertical', trig.row, trig.col, 0x00a862);
+          } else if (trig.specialType === 'pulse' || trig.specialType === 'prism_prism') {
+            this._emitCrossBeam(trig.row, trig.col, trig.specialType === 'prism_prism' ? 0xf5b82e : 0xf07124);
+            this._emitShockwave(tPt.x, tPt.y, 0xffe07a, 98, 420);
+            this._shakeBoard(2.2, 115);
+          } else if (trig.specialType === 'nova') {
+            this._emitShockwave(tPt.x, tPt.y, 0xf5b82e, 92, 380);
+            this._emitBurst(tPt.x, tPt.y, 0xf5b82e, 10);
+            this._shakeBoard(1.9, 100);
+          } else if (trig.specialType === 'prism') {
+            this._emitShockwave(tPt.x, tPt.y, 0xb02472, 98, 420);
+            this._shakeBoard(1.9, 105);
+          }
+        }
+      }
 
       let sumX = 0;
       let sumY = 0;
@@ -1349,23 +1653,48 @@ export class GameScene extends Phaser.Scene {
         const pt = this._cellCenter(cell.row, cell.col);
         sumX += pt.x;
         sumY += pt.y;
-        const modelAtCell = this._crystalViews.get(cell.id);
         const burstTint =
-          step.cascadeLevel > 1
-            ? 0x2dd4bf
-            : this._crystalTintHex(modelAtCell?.type ?? cell.type);
+          step.cascadeLevel > 1 ? 0xf5b82e : this._crystalTintHex(cell.type);
         this._emitBurst(pt.x, pt.y, burstTint, step.cascadeLevel > 1 ? 6 : 4);
       }
 
-      if (step.cascadeLevel >= 2) {
-        this._emitShockwave(sumX / ptsCount, sumY / ptsCount, step.cascadeLevel >= 3 ? 0xfcd34d : 0x2dd4bf, 72 + Math.min(36, step.cascadeLevel * 12), 340);
-        this._shakeBoard(Math.min(4.2, 1.8 + step.cascadeLevel * 0.7), 115);
-      } else if (step.removedIds.length >= 4) {
-        this._emitShockwave(sumX / ptsCount, sumY / ptsCount, 0xffe07a, 62, 280);
-        this._shakeBoard(2.2, 90);
+      for (const dmg of step.obstacleEvents.damaged) {
+        const pt = this._cellCenter(dmg.row, dmg.col);
+        const burstColor =
+          dmg.type === OBSTACLE_TYPES.CORRUPTED
+            ? 0x9ca3af
+            : dmg.type === OBSTACLE_TYPES.ICE
+            ? 0xd97706
+            : dmg.type === OBSTACLE_TYPES.VINES
+            ? 0x22c55e
+            : 0xf5b82e;
+        this._emitBurst(pt.x, pt.y, burstColor, dmg.destroyed ? 6 : 3);
       }
 
-      this._showFloatingText(sumX / ptsCount, sumY / ptsCount, `+${step.pointsEarned}`, '#fde077', '17px');
+      if (step.cascadeLevel >= 2) {
+        this._emitShockwave(
+          sumX / ptsCount,
+          sumY / ptsCount,
+          step.cascadeLevel >= 3 ? 0xf07124 : 0xf5b82e,
+          68 + Math.min(28, step.cascadeLevel * 10),
+          340
+        );
+        this._shakeBoard(Math.min(2.0, 1.0 + step.cascadeLevel * 0.3), 95);
+      } else if (step.removedIds.length >= 4) {
+        this._emitShockwave(sumX / ptsCount, sumY / ptsCount, 0xffe07a, 58, 280);
+      }
+
+      const label =
+        step.cascadeLevel > 1
+          ? `${stepPhrase} +${step.pointsEarned}`
+          : `+${step.pointsEarned}`;
+      this._showFloatingText(
+        sumX / ptsCount,
+        sumY / ptsCount,
+        label,
+        step.cascadeLevel > 1 ? '#ffe07a' : '#fff5e1',
+        step.cascadeLevel > 1 ? '21px' : '18px'
+      );
 
       this._transitionFsm(GAME_STATES.CLEARING);
       const clearPromises = [];
@@ -1392,6 +1721,9 @@ export class GameScene extends Phaser.Scene {
       for (const sp of step.rescuedSpirits) {
         const view = this._crystalViews.get(sp.id);
         if (!view) continue;
+        const pt = this._cellCenter(sp.exitRow, sp.exitCol);
+        this._showFloatingText(pt.x, pt.y - 16, 'Mbe Home!', '#82f094', '18px');
+        this._emitBurst(pt.x, pt.y, 0x00a862, 8);
         clearPromises.push(
           view.animateClear(240).then(() => {
             view.destroy();
@@ -1400,6 +1732,19 @@ export class GameScene extends Phaser.Scene {
         );
       }
       await Promise.all(clearPromises);
+      if (epoch !== this._runEpoch || !this._boardManager) return;
+
+      const { cellSize } = this._cellMetrics;
+      if (Array.isArray(step.specialsCreated) && step.specialsCreated.length > 0) {
+        for (const spec of step.specialsCreated) {
+          const pt = this._cellCenter(spec.row, spec.col);
+          const view = new Crystal(this, spec.crystal, pt.x, pt.y, cellSize, this._reducedMotion);
+          this._attachCrystalMask(view);
+          this._crystalViews.set(spec.id, view);
+          view.animateSpawnIn(0);
+          this._emitShockwave(pt.x, pt.y, 0xfef08a, 54, 280);
+        }
+      }
 
       this._renderAllObstaclesAndExitMarkers();
       this._checkObjectiveCompletions(step.objectivesAfterStep?.objectives);
@@ -1407,6 +1752,7 @@ export class GameScene extends Phaser.Scene {
         score: step.scoreAfterStep,
         objectives: step.objectivesAfterStep.objectives,
       });
+      this._syncDataset();
 
       this._transitionFsm(GAME_STATES.FALLING);
       const motionPromises = [];
@@ -1419,7 +1765,6 @@ export class GameScene extends Phaser.Scene {
       }
 
       this._transitionFsm(GAME_STATES.REFILLING);
-      const { cellSize } = this._cellMetrics;
       for (const refill of step.refills) {
         const spawn = this._cellCenter(refill.spawnRow, refill.col);
         const target = this._cellCenter(refill.toRow, refill.col);
@@ -1431,11 +1776,26 @@ export class GameScene extends Phaser.Scene {
       }
 
       await Promise.all(motionPromises);
+      if (epoch !== this._runEpoch || !this._boardManager) return;
+
+      if (i + 1 < outcome.steps.length) {
+        this._transitionFsm(GAME_STATES.CASCADING);
+      }
     }
   }
 
   _afterResolutionOutcome(outcome, caption) {
+    this._transitionFsm(GAME_STATES.CHECKING_OBJECTIVES);
     this._renderAllObstaclesAndExitMarkers();
+
+    let finalCaption = caption;
+    if (outcome.shuffled) {
+      this._renderAllCrystals(true);
+      this._renderAllObstaclesAndExitMarkers();
+      finalCaption = 'No valid moves left — board shuffled automatically';
+      this.registry.get('audioManager')?.playShuffle();
+    }
+
     const am = this.registry.get('achievementManager');
     am?.recordGameplayStats({
       cleared: outcome.totalCleared,
@@ -1443,7 +1803,7 @@ export class GameScene extends Phaser.Scene {
       spiritsRescued: outcome.totalSpiritsRescued,
     });
     this._recordTurnRewards(outcome);
-    this._setCaption(caption);
+    this._setCaption(finalCaption);
     if (outcome.status === 'victory' || outcome.status === 'defeat' || outcome.status === 'defeat_time') {
       this._finishGame(outcome.status);
     } else {
@@ -1479,6 +1839,7 @@ export class GameScene extends Phaser.Scene {
     const outcome = this._boardManager.resolveTurn(a, b);
     this._transitionFsm(GAME_STATES.VALIDATING);
 
+    const epoch = this._runEpoch;
     if (!outcome.valid) {
       audio?.playInvalidSwap();
       const midAX = posA.x + (posB.x - posA.x) * 0.56;
@@ -1490,6 +1851,7 @@ export class GameScene extends Phaser.Scene {
         viewA.animateInvalidSwap(midAX, midAY, 130),
         viewB.animateInvalidSwap(midBX, midBY, 130),
       ]);
+      if (epoch !== this._runEpoch || !this._boardManager) return;
 
       this._setCaption(
         outcome.reason === 'locked'
@@ -1510,184 +1872,30 @@ export class GameScene extends Phaser.Scene {
       viewA.animateSwapTo(posB.x, posB.y, GAME_CONFIG.animation.swapDurationMs, true),
       viewB.animateSwapTo(posA.x, posA.y, GAME_CONFIG.animation.swapDurationMs, false),
     ]);
+    if (epoch !== this._runEpoch || !this._boardManager) return;
 
     overlay?.updateHudStats({ moves: outcome.movesRemaining });
     this._lastCascadeCount = outcome.cascadeCount;
     this._syncDataset();
 
-    for (let i = 0; i < outcome.steps.length; i += 1) {
-      const step = outcome.steps[i];
-      this._transitionFsm(GAME_STATES.MATCHING);
-      this._setCaption(
-        step.cascadeLevel > 1
-          ? `Cascade ×${step.cascadeLevel}!`
-          : `Matching ${step.removedIds.length} crystals...`
-      );
-      audio?.playCascadeMatch(
-        Math.max(3, step.removedIds.length + step.obstacleEvents.damaged.length),
-        step.cascadeLevel
-      );
+    await this._animateResolutionSteps(outcome, epoch);
+    if (epoch !== this._runEpoch || !this._boardManager) return;
 
-      let sumX = 0;
-      let sumY = 0;
-      const ptsCount = step.matches.matchedCells.length || 1;
-      for (const cell of step.matches.matchedCells) {
-        const pt = this._cellCenter(cell.row, cell.col);
-        sumX += pt.x;
-        sumY += pt.y;
-        this._emitBurst(pt.x, pt.y, step.cascadeLevel > 1 ? 0x2dd4bf : 0xffe07a, 4);
-      }
-
-      // Highlight damaged obstacles & destroyed stones
-      for (const dmg of step.obstacleEvents.damaged) {
-        const pt = this._cellCenter(dmg.row, dmg.col);
-        const burstColor =
-          dmg.type === OBSTACLE_TYPES.CORRUPTED
-            ? 0xc084fc
-            : dmg.type === OBSTACLE_TYPES.ICE
-            ? 0x7dd3fc
-            : dmg.type === OBSTACLE_TYPES.VINES
-            ? 0x4ade80
-            : 0xfde047;
-        this._emitBurst(pt.x, pt.y, burstColor, dmg.destroyed ? 6 : 3);
-      }
-
-      const cx = sumX / ptsCount;
-      const cy = sumY / ptsCount;
-      const label =
-        step.cascadeLevel > 1
-          ? `+${step.pointsEarned} · ×${step.cascadeLevel}`
-          : `+${step.pointsEarned}`;
-      this._showFloatingText(
-        cx,
-        cy,
-        label,
-        step.cascadeLevel > 1 ? '#5eead4' : '#fde077',
-        step.cascadeLevel > 1 ? '20px' : '17px'
-      );
-
-      this._transitionFsm(GAME_STATES.CLEARING);
-      const clearPromises = [];
-      for (const id of step.removedIds) {
-        const view = this._crystalViews.get(id);
-        if (!view) continue;
-        clearPromises.push(
-          view.animateClear(GAME_CONFIG.animation.clearDurationMs).then(() => {
-            view.destroy();
-            this._crystalViews.delete(id);
-          })
-        );
-      }
-      for (const stone of step.obstacleEvents.destroyedStoneCells) {
-        const view = this._crystalViews.get(stone.id);
-        if (!view) continue;
-        clearPromises.push(
-          view.animateClear(GAME_CONFIG.animation.clearDurationMs).then(() => {
-            view.destroy();
-            this._crystalViews.delete(stone.id);
-          })
-        );
-      }
-      for (const sp of step.rescuedSpirits) {
-        const view = this._crystalViews.get(sp.id);
-        if (!view) continue;
-        const pt = this._cellCenter(sp.exitRow, sp.exitCol);
-        this._showFloatingText(pt.x, pt.y - 16, 'Rescued!', '#99f6e4', '16px');
-        this._emitBurst(pt.x, pt.y, 0x5eead4, 8);
-        clearPromises.push(
-          view.animateClear(240).then(() => {
-            view.destroy();
-            this._crystalViews.delete(sp.id);
-          })
-        );
-      }
-      await Promise.all(clearPromises);
-
-      this._renderAllObstaclesAndExitMarkers();
-      this._checkObjectiveCompletions(step.objectivesAfterStep?.objectives);
-      overlay?.updateHudStats({
-        score: step.scoreAfterStep,
-        objectives: step.objectivesAfterStep.objectives,
-      });
-
-      this._transitionFsm(GAME_STATES.FALLING);
-      const motionPromises = [];
-      for (const fall of step.falls) {
-        const view = this._crystalViews.get(fall.id);
-        if (!view) continue;
-        const target = this._cellCenter(fall.toRow, fall.col);
-        view.syncModel(fall.toRow, fall.col, target.x, target.y);
-        motionPromises.push(
-          view.animateFallTo(target.x, target.y, fall.distance, GAME_CONFIG.animation.fallBaseMs)
-        );
-      }
-
-      this._transitionFsm(GAME_STATES.REFILLING);
-      const { cellSize } = this._cellMetrics;
-      for (const refill of step.refills) {
-        const spawn = this._cellCenter(refill.spawnRow, refill.col);
-        const target = this._cellCenter(refill.toRow, refill.col);
-        const view = new Crystal(
-          this,
-          refill.crystal,
-          spawn.x,
-          spawn.y,
-          cellSize,
-          this._reducedMotion
-        );
-        this._attachCrystalMask(view);
-        this._crystalViews.set(refill.id, view);
-        view.syncModel(refill.toRow, refill.col, target.x, target.y);
-        motionPromises.push(
-          view.animateFallTo(target.x, target.y, refill.distance, GAME_CONFIG.animation.fallBaseMs)
-        );
-      }
-
-      await Promise.all(motionPromises);
-
-      if (i + 1 < outcome.steps.length) {
-        this._transitionFsm(GAME_STATES.CASCADING);
-      }
-    }
-
-    this._transitionFsm(GAME_STATES.CHECKING_OBJECTIVES);
-    this._renderAllObstaclesAndExitMarkers();
-
-    if (outcome.shuffled) {
-      this._renderAllCrystals(true);
-      this._renderAllObstaclesAndExitMarkers();
-      this._setCaption('No valid moves left — board shuffled automatically');
-      audio?.playShuffle();
-    } else if (outcome.totalSpiritsRescued > 0) {
-      this._setCaption(`Rescued ${outcome.totalSpiritsRescued} forest spirit! (+${outcome.totalPoints})`);
-    } else if (outcome.cascadeCount > 1) {
-      this._setCaption(
-        `Cascade ×${outcome.cascadeCount}! Cleared ${outcome.totalCleared} crystals (+${outcome.totalPoints})`
-      );
-    } else {
-      this._setCaption(`Cleared ${outcome.totalCleared} crystals (+${outcome.totalPoints})`);
-    }
+    const summaryCaption = outcome.totalSpiritsRescued > 0
+      ? `Mbe reached home safely! (+${outcome.totalPoints})`
+      : outcome.comboType
+      ? `Omo! Special combo cleared ${outcome.totalCleared} tiles (+${outcome.totalPoints})`
+      : outcome.cascadeCount > 1
+      ? `${getComboPhrase(outcome.cascadeCount)} ×${outcome.cascadeCount} chain (+${outcome.totalPoints})`
+      : outcome.totalSpecialsCreated > 0
+      ? `Feast special crafted! (+${outcome.totalPoints})`
+      : `Cleared ${outcome.totalCleared} tiles (+${outcome.totalPoints})`;
 
     if (typeof document !== 'undefined') {
       document.body.dataset.lastSwap = `valid:${outcome.totalCleared}:c${outcome.cascadeCount}`;
     }
 
-    this.registry.get('achievementManager')?.recordGameplayStats({
-      cleared: outcome.totalCleared,
-      maxCascade: outcome.cascadeCount,
-      spiritsRescued: outcome.totalSpiritsRescued,
-    });
-    this._recordTurnRewards(outcome);
-
-    if (outcome.status === 'victory' || outcome.status === 'defeat' || outcome.status === 'defeat_time') {
-      this._finishGame(outcome.status);
-    } else {
-      this._transitionFsm(GAME_STATES.IDLE);
-    }
-
-    this._busy = false;
-    this._updateSubCaption();
-    this._syncDataset();
+    this._afterResolutionOutcome(outcome, summaryCaption);
   }
 
   _recordTurnRewards(outcome) {

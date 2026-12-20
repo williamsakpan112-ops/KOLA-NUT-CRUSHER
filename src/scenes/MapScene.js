@@ -1,14 +1,16 @@
 /**
- * Crystal Frontier — MapScene (World Selection & Restoration Map)
- * Displays each of the 5 kingdoms with unique artwork, environmental restoration
- * lighting & blooms, drifting world-specific ambient particles, a winding crystal
- * path, unique world-shaped stage markers, star pips, and interactive unlocks.
+ * Kola Nut Crush — MapScene (World Selection & Feast Restoration Map)
+ * Displays each of the 5 Nigerian destinations with unique artwork, warm
+ * restoration lighting & glows, drifting ambient dust motes, a winding golden
+ * path, stage markers, gold kola-leaf star pips, and interactive unlocks.
  */
 
 import Phaser from 'phaser';
 import { ASSET_KEYS, GAME_CONFIG, SCENE_KEYS } from '../data/config.js';
 import { getLevelsForWorld } from '../data/levels.js';
 import { WORLDS, getWorldById } from '../data/worlds.js';
+import { getEffectsBudget } from '../systems/PerformanceProfile.js';
+import { ensureWorldPortraitLoaded } from '../systems/WorldAssetLoader.js';
 
 function readWorldParamFromUrl() {
   if (typeof window === 'undefined') return null;
@@ -90,9 +92,9 @@ function drawSmallStar(graphics, cx, cy, outerR, filled, colorHex) {
     graphics.fillStyle(colorHex, 1);
     graphics.fillPath();
   } else {
-    graphics.fillStyle(0x0b1714, 0.72);
+    graphics.fillStyle(0x2e180c, 0.78);
     graphics.fillPath();
-    graphics.lineStyle(1.3, 0x94a3b8, 0.55);
+    graphics.lineStyle(1.3, 0xf5d6a7, 0.55);
     graphics.strokePath();
   }
 }
@@ -153,9 +155,14 @@ export class MapScene extends Phaser.Scene {
         window.removeEventListener('keydown', this._onKeyDown);
         this._onKeyDown = null;
       }
+      this.tweens.killAll();
+      this.time.removeAllEvents();
+      this._particles = [];
+      this._pulseNodes = [];
+      this._bgImage = null;
     });
 
-    this.cameras.main.fadeIn(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeIn(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
   }
 
   _bindKeyboard() {
@@ -224,7 +231,7 @@ export class MapScene extends Phaser.Scene {
       document.body.dataset.level = String(levelNumber);
     }
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.GAME, { levelNumber });
     });
@@ -236,7 +243,7 @@ export class MapScene extends Phaser.Scene {
     this.registry.get('audioManager')?.playTransition();
     this.registry.get('overlayManager')?.hideAll();
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.GAME, { dailyChallenge: true });
     });
@@ -248,7 +255,7 @@ export class MapScene extends Phaser.Scene {
     this.registry.get('audioManager')?.playUiTap();
     this.registry.get('overlayManager')?.hideAll();
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.MENU);
     });
@@ -257,14 +264,17 @@ export class MapScene extends Phaser.Scene {
   _handleSettingChange(key) {
     const saveManager = this.registry.get('saveManager');
     const audioManager = this.registry.get('audioManager');
-    if (key === 'reducedMotion') {
+    if (key === 'reducedMotion' || key === 'performanceMode') {
       this._reducedMotion = Boolean(saveManager?.getSettings().reducedMotion);
+      this._renderWorld(this._worldId, true);
     } else if (key === 'music') {
       audioManager?.syncMusicSetting();
     }
   }
 
-  _renderWorld(worldId) {
+  _renderWorld(worldId, preserveModal = false) {
+    this.tweens.killAll();
+    this.time.removeAllEvents();
     this.children.removeAll(true);
     this._particles = [];
     this._pulseNodes = [];
@@ -286,7 +296,7 @@ export class MapScene extends Phaser.Scene {
     // Start kingdom-specific ambient music identity
     audioManager?.startWorldMusic(world.key);
 
-    // 1. Background portrait artwork
+    // 1. Background portrait artwork (lazy-loaded for Worlds 2-5 with instant gradient fallback)
     if (this.textures.exists(world.backgroundKey)) {
       const bg = this.add.image(width / 2, height / 2, world.backgroundKey);
       const coverScale = Math.max(width / bg.width, height / bg.height);
@@ -298,6 +308,17 @@ export class MapScene extends Phaser.Scene {
       const panelColor = hexStringToInt(world.palette.panel);
       fallback.fillGradientStyle(baseColor, baseColor, panelColor, panelColor, 1);
       fallback.fillRect(0, 0, width, height);
+
+      const expectedWorldId = worldId;
+      ensureWorldPortraitLoaded(this, world.backgroundKey, () => {
+        if (this._worldId !== expectedWorldId || !this.scene?.isActive()) return;
+        const bg = this.add.image(width / 2, height / 2, world.backgroundKey);
+        const coverScale = Math.max(width / bg.width, height / bg.height);
+        bg.setScale(coverScale * 1.03);
+        this.children.sendToBack(bg);
+        fallback.destroy();
+        this._bgImage = bg;
+      });
     }
 
     // 2. Visible Environmental Restoration Veil
@@ -313,11 +334,11 @@ export class MapScene extends Phaser.Scene {
       veil.fillRect(0, 0, width, height);
     }
 
-    // Top and bottom readability scrims
+    // Top and bottom warm sunset readability scrims
     const scrim = this.add.graphics();
-    scrim.fillGradientStyle(0x051210, 0x051210, 0x051210, 0x051210, 0.78, 0.78, 0, 0);
+    scrim.fillGradientStyle(0x2c1408, 0x2c1408, 0x2c1408, 0x2c1408, 0.72, 0.72, 0, 0);
     scrim.fillRect(0, 0, width, 195);
-    scrim.fillGradientStyle(0x051210, 0x051210, 0x051210, 0x051210, 0, 0, 0.88, 0.88);
+    scrim.fillGradientStyle(0x241208, 0x241208, 0x241208, 0x241208, 0, 0, 0.86, 0.86);
     scrim.fillRect(0, height - 295, width, 295);
 
     // 3. Restoration aura blooms (visible environmental awakening as stages clear)
@@ -394,6 +415,7 @@ export class MapScene extends Phaser.Scene {
 
     if (overlay) {
       overlay.showWorldMap({
+        preserveModal,
         worldProgress,
         allWorldsProgress,
         worldLevels,
@@ -467,11 +489,11 @@ export class MapScene extends Phaser.Scene {
         for (let s = 1; s < samples.length; s += 1) gfx.lineTo(samples[s].x, samples[s].y);
         gfx.strokePath();
       } else {
-        // Unlit dotted stone/mist path with subtle dark halo for crisp contrast
+        // Unlit dotted earth/gold path with subtle warm shadow for crisp contrast
         for (let s = 1; s < samples.length - 1; s += 2) {
-          gfx.fillStyle(0x040e0c, 0.52);
-          gfx.fillCircle(samples[s].x, samples[s].y, 4.4);
-          gfx.fillStyle(0xe8f3ef, 0.68);
+          gfx.fillStyle(0x241208, 0.58);
+          gfx.fillCircle(samples[s].x, samples[s].y, 4.6);
+          gfx.fillStyle(0xfff0cc, 0.82);
           gfx.fillCircle(samples[s].x, samples[s].y, 2.9);
         }
       }
@@ -507,7 +529,7 @@ export class MapScene extends Phaser.Scene {
 
       // Drop shadow for crisp separation from painted artwork
       drawMarkerShape(gfx, world.markerShape, pt.x, pt.y + 4, radius + 2);
-      gfx.fillStyle(0x040e0c, 0.62);
+      gfx.fillStyle(0x241208, 0.66);
       gfx.fillPath();
 
       // Marker body fill
@@ -515,7 +537,7 @@ export class MapScene extends Phaser.Scene {
       if (completed) {
         gfx.fillStyle(accentHex, 0.96);
         gfx.fillPath();
-        gfx.lineStyle(3.2, 0xfef08a, 1);
+        gfx.lineStyle(3.2, 0xffe07a, 1);
         gfx.strokePath();
       } else if (unlocked) {
         gfx.fillStyle(panelHex, 0.96);
@@ -523,9 +545,9 @@ export class MapScene extends Phaser.Scene {
         gfx.lineStyle(3.4, borderHex, 1);
         gfx.strokePath();
       } else {
-        gfx.fillStyle(0x132024, 0.9);
+        gfx.fillStyle(0x3a2417, 0.92);
         gfx.fillPath();
-        gfx.lineStyle(2.2, 0x64748b, 0.65);
+        gfx.lineStyle(2.2, 0xb8966e, 0.72);
         gfx.strokePath();
       }
 
@@ -539,21 +561,21 @@ export class MapScene extends Phaser.Scene {
       if (unlocked) {
         this.add
           .text(pt.x, pt.y, String(lvl.levelNumber), {
-            fontFamily: '"Cinzel", Georgia, serif',
-            fontSize: isCurrent ? '20px' : '18px',
+            fontFamily: '"Baloo 2", "Plus Jakarta Sans", system-ui, sans-serif',
+            fontSize: isCurrent ? '22px' : '20px',
             fontStyle: 'bold',
-            color: completed ? '#061511' : '#f7faf8',
+            color: completed ? '#241208' : '#fffdf7',
           })
           .setOrigin(0.5);
       } else {
-        drawPadlock(gfx, pt.x, pt.y + 1);
+        drawPadlock(gfx, pt.x, pt.y + 1, 0xf5d6a7);
       }
 
       // 3-star rating pips beneath unlocked stages
       if (unlocked) {
         const starY = pt.y + radius + 11;
         for (let s = 0; s < 3; s += 1) {
-          drawSmallStar(gfx, pt.x + (s - 1) * 14, starY, 6, s < stars, 0xfcd34d);
+          drawSmallStar(gfx, pt.x + (s - 1) * 14, starY, 6, s < stars, 0xf5b82e);
         }
       }
 
@@ -562,8 +584,8 @@ export class MapScene extends Phaser.Scene {
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
         fontSize: '10.5px',
         fontStyle: 'bold',
-        color: unlocked ? '#f3f7f4' : '#94a3b8',
-        stroke: '#040e0c',
+        color: unlocked ? '#fffdf7' : '#e6d3b5',
+        stroke: '#241208',
         strokeThickness: 4,
       });
       namePlate.setOrigin(0.5);
@@ -593,7 +615,8 @@ export class MapScene extends Phaser.Scene {
 
   _spawnAmbientParticles(world, restorationRatio) {
     const { width, height } = this.scale;
-    const count = Math.round(12 + restorationRatio * 10);
+    const budget = getEffectsBudget(this.registry.get('saveManager')?.getSettings());
+    const count = Math.round(budget.ambientMapBaseCount + restorationRatio * budget.ambientMapBonusCount);
     const particleType = world.ambientParticle;
 
     for (let i = 0; i < count; i += 1) {

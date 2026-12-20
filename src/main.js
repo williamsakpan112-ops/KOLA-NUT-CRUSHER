@@ -1,5 +1,5 @@
 /**
- * Crystal Frontier — Application Entry Point
+ * Kola Nut Crush — Application Entry Point
  * Bootstraps Phaser 3 with responsive portrait-first scaling (FIT + CENTER_BOTH),
  * wires shared core services into the game registry, and syncs the accessible
  * DOM overlay precisely to the rendered canvas rectangle.
@@ -7,7 +7,7 @@
 
 import './styles/main.css';
 import Phaser from 'phaser';
-import valleyBackdropUrl from './assets/images/emerald_valley_backdrop_1797712049216.jpg';
+import lagosBackdropUrl from './assets/images/lagos_market_sunset_backdrop.webp';
 import { AudioManager } from './audio/AudioManager.js';
 import { GAME_CONFIG, PALETTE } from './data/config.js';
 import { BootScene } from './scenes/BootScene.js';
@@ -27,7 +27,7 @@ import { OverlayManager } from './ui/OverlayManager.js';
 function applyDesktopBackdrop() {
   const backdropEl = document.getElementById('desktop-backdrop');
   if (backdropEl) {
-    backdropEl.style.backgroundImage = `url("${valleyBackdropUrl}")`;
+    backdropEl.style.backgroundImage = `url("${lagosBackdropUrl}")`;
   }
 }
 
@@ -109,14 +109,18 @@ function bootCrystalFrontier() {
     requestAnimationFrame(syncLayout);
   });
 
+  const onOrientationChange = () => setTimeout(syncLayout, 120);
   window.addEventListener('resize', syncLayout);
-  window.addEventListener('orientationchange', () => setTimeout(syncLayout, 120));
+  window.addEventListener('orientationchange', onOrientationChange);
 
   // Clean up on hot disposal if ever mounted in a test harness
   window.addEventListener('beforeunload', () => {
+    window.removeEventListener('resize', syncLayout);
+    window.removeEventListener('orientationchange', onOrientationChange);
+    game.scale.off(Phaser.Scale.Events.RESIZE, syncLayout);
     audioManager.destroy();
     overlayManager.destroy();
-  });
+  }, { once: true });
 
   return game;
 }

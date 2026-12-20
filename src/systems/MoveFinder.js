@@ -6,16 +6,43 @@
 
 import { findMatches, isMatchableCell } from './MatchDetector.js';
 
+function isSwappableCell(cell) {
+  if (!cell || cell.isObstacle || cell.isSpirit || cell.blocked || cell.locked) return false;
+  return Boolean(cell.type || cell.specialType === 'prism');
+}
+
+function isSpecialCombo(a, b) {
+  if (!a || !b) return false;
+  if (a.specialType === 'prism' || b.specialType === 'prism') return true;
+  return Boolean(a.specialType && b.specialType);
+}
+
 function canSwapCells(cellA, cellB) {
-  if (!isMatchableCell(cellA) || !isMatchableCell(cellB)) return false;
-  if (cellA.locked || cellB.locked) return false;
-  return true;
+  if (!isSwappableCell(cellA) || !isSwappableCell(cellB)) return false;
+  return isSpecialCombo(cellA, cellB) || (isMatchableCell(cellA) && isMatchableCell(cellB));
 }
 
 function testAdjacentSwap(grid, rowA, colA, rowB, colB) {
   const a = grid[rowA][colA];
   const b = grid[rowB][colB];
   if (!canSwapCells(a, b)) return null;
+
+  if (isSpecialCombo(a, b)) {
+    const comboScore =
+      a.specialType === 'prism' && b.specialType === 'prism'
+        ? 64
+        : a.specialType === 'prism' || b.specialType === 'prism'
+        ? 16
+        : 12;
+    return {
+      a: { row: rowA, col: colA },
+      b: { row: rowB, col: colB },
+      matchCount: comboScore,
+      isSpecialCombo: true,
+      crystalTypes: [a.type, b.type].filter(Boolean),
+    };
+  }
+
   if (a.type === b.type) return null;
 
   // Temporary in-place swap

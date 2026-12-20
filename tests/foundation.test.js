@@ -50,7 +50,7 @@ test('config defines an 8x8 board and 6 uniquely shaped accessible crystals', ()
 
 test('worlds and level catalogs match GDD structure', () => {
   assert.equal(WORLDS.length, 5);
-  assert.equal(getWorldById(1).name, 'Emerald Valley');
+  assert.equal(getWorldById(1).name, 'Eastern Village');
   assert.equal(getWorldById(1).availableInV1, true);
   assert.equal(getWorldById(2).unlockRequirement.previousWorldId, 1);
 
@@ -87,7 +87,14 @@ test('SaveManager persists settings and recovers gracefully from corrupt storage
   const storage = createMemoryStorage();
   const manager = new SaveManager(storage);
 
-  assert.deepEqual(manager.data, createDefaultPlayerData());
+  const defaults = createDefaultPlayerData();
+  const { updatedAt: aTime, clientId: aId, ...actualCore } = manager.data;
+  const { updatedAt: bTime, clientId: bId, ...expectedCore } = defaults;
+  assert.ok(typeof aTime === 'string' && !Number.isNaN(Date.parse(aTime)));
+  assert.ok(typeof bTime === 'string' && !Number.isNaN(Date.parse(bTime)));
+  assert.ok(typeof aId === 'string' && aId.length > 4);
+  assert.ok(typeof bId === 'string' && bId.length > 4);
+  assert.deepEqual(actualCore, expectedCore);
   manager.updateSettings({ sound: false, reducedMotion: true });
 
   const reloaded = new SaveManager(storage);

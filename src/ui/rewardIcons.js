@@ -1,113 +1,116 @@
 /**
- * Crystal Frontier — Bespoke Inline SVG Illustrations
- * Lightweight vector artwork for Crystal Fragments, Character Cosmetics,
- * and Sanctuary Decorative Keepsakes. Zero external asset requests.
+ * Kola Nut Crush — Bespoke Inline SVG Illustrations
+ * Lightweight vector artwork for Cowrie Shells, Kola Fragments, Gold
+ * Kola-Leaf Stars, Character Emblems, and Market Stall Keepsakes.
+ * Zero external asset requests.
  */
 
-export const FRAGMENT_ICON = `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><polygon points="10,1.5 16.5,7.5 13.5,18.5 6.5,18.5 3.5,7.5" fill="#2dd4bf" stroke="#ccfbf1" stroke-width="1.3"/><polygon points="10,1.5 16.5,7.5 10,10.5" fill="#99f6e4" opacity="0.82"/><polygon points="10,10.5 13.5,18.5 6.5,18.5" fill="#0f766e" opacity="0.72"/></svg>`;
+export const COWRIE_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="12" rx="8.5" ry="10.2" fill="#f5b82e" stroke="#6b3e04" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="5.5" ry="7.4" fill="#ffe07a" opacity="0.65"/><path d="M12 4.8c-1.4 3.4-1.4 11 0 14.4" fill="none" stroke="#4d2604" stroke-width="1.9" stroke-linecap="round"/><path d="M9.6 8.2h1.6M9.1 12h1.8M9.6 15.8h1.6M12.8 8.2h1.6M13.1 12h1.8M12.8 15.8h1.6" stroke="#6b3e04" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+
+export const FRAGMENT_ICON = `<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 1.8c3.6 0 6.5 3.4 6.5 8.1 0 4.6-2.9 8.3-6.5 8.3S3.5 14.5 3.5 9.9C3.5 5.2 6.4 1.8 10 1.8z" fill="#8c2329" stroke="#f5b82e" stroke-width="1.4"/><ellipse cx="8" cy="7.2" rx="2.3" ry="3.2" fill="#d96b6d" opacity="0.72"/><path d="M10 2.5v15M10 10.6l4.6 2.8M10 10.6l-4.6 2.8" stroke="#3e0b10" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+
+export function renderKolaLeafStarSvg(size = 20, filled = true) {
+  if (filled) {
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.1l-6.1 3.5 1.4-6.8L2.2 9.1l6.9-.8L12 2z" fill="#f5b82e" stroke="#6b3e04" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 5.4l1.5 3.4 3.6.5-2.6 2.5.7 3.6L12 13.7" fill="#fff099" opacity="0.78"/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.1l-6.1 3.5 1.4-6.8L2.2 9.1l6.9-.8L12 2z" fill="rgba(61,34,20,0.45)" stroke="rgba(245,184,46,0.45)" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+}
 
 export function renderCosmeticEmblemSvg(item, size = 44) {
-  const p = item?.primaryHex ?? '#17594b';
-  const a = item?.accentHex ?? '#e8b856';
-  const g = item?.glowHex ?? '#2dd4bf';
+  const p = item?.primaryHex ?? '#008751';
+  const a = item?.accentHex ?? '#f5b82e';
+  const g = item?.glowHex ?? '#f07124';
 
   switch (item?.icon) {
     case 'crown':
       return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
         <circle cx="32" cy="32" r="28" fill="${p}" stroke="${a}" stroke-width="3"/>
-        <path d="M16 42L19 24l13 10 13-10 3 18H16z" fill="${a}" stroke="#fff7db" stroke-width="1.8" stroke-linejoin="round"/>
-        <circle cx="32" cy="22" r="4" fill="${g}"/>
-        <circle cx="19" cy="22" r="2.5" fill="${g}"/>
-        <circle cx="45" cy="22" r="2.5" fill="${g}"/>
+        <path d="M16 42L19 24l13 10 13-10 3 18H16z" fill="${a}" stroke="#fffdf7" stroke-width="1.8" stroke-linejoin="round"/>
+        <ellipse cx="32" cy="21" rx="4.5" ry="5.5" fill="#8c2329" stroke="#ffe07a" stroke-width="1.4"/>
+        <circle cx="19" cy="22" r="2.6" fill="${g}"/>
+        <circle cx="45" cy="22" r="2.6" fill="${g}"/>
       </svg>`;
     case 'snowflake':
       return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
         <circle cx="32" cy="32" r="28" fill="${p}" stroke="${a}" stroke-width="3"/>
-        <g stroke="${g}" stroke-width="2.6" stroke-linecap="round">
-          <line x1="32" y1="12" x2="32" y2="52"/>
-          <line x1="14" y1="22" x2="50" y2="42"/>
-          <line x1="14" y1="42" x2="50" y2="22"/>
-        </g>
-        <polygon points="32,22 40,32 32,42 24,32" fill="${a}" stroke="#e0f2fe" stroke-width="1.5"/>
+        <path d="M18 22h28l-4 22H22l-4-22z" fill="${g}" stroke="#fff5e1" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M18 30h28M24 22l-2 22M40 22l2 22" stroke="#3d2214" stroke-width="1.8" opacity="0.65"/>
+        <ellipse cx="32" cy="32" rx="6" ry="5" fill="${a}" stroke="#3d2214" stroke-width="1.6"/>
       </svg>`;
     case 'rune':
       return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
         <circle cx="32" cy="32" r="28" fill="${p}" stroke="${a}" stroke-width="3"/>
-        <polygon points="32,12 48,22 48,42 32,52 16,42 16,22" fill="none" stroke="${a}" stroke-width="2.4"/>
-        <path d="M32 16v32M23 26l9-6 9 6M23 38l9 6 9-6" fill="none" stroke="${g}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="17" y="17" width="30" height="30" rx="5" fill="#7c2b1a" stroke="${a}" stroke-width="2.4"/>
+        <path d="M32 21l9 11-9 11-9-11 9-11z" fill="${a}" stroke="#3d2214" stroke-width="1.5"/>
+        <circle cx="32" cy="32" r="3.5" fill="${g}"/>
       </svg>`;
     case 'pearl':
       return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
         <circle cx="32" cy="32" r="28" fill="${p}" stroke="${a}" stroke-width="3"/>
-        <circle cx="32" cy="32" r="14" fill="${a}" opacity="0.24" stroke="${g}" stroke-width="2"/>
-        <circle cx="32" cy="32" r="9" fill="#e0faff" stroke="${a}" stroke-width="1.5"/>
-        <circle cx="29" cy="29" r="3" fill="#ffffff"/>
+        <path d="M14 34c10 10 26 10 36 0l-4 8c-9 6-19 6-28 0l-4-8z" fill="#8f4f1c" stroke="#ffe07a" stroke-width="1.8"/>
+        <path d="M32 16v18" stroke="#fffdf7" stroke-width="2.2"/>
+        <path d="M32 16l10 14H32" fill="${g}" stroke="#fffdf7" stroke-width="1.2"/>
       </svg>`;
     case 'starlight':
       return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
         <circle cx="32" cy="32" r="28" fill="${p}" stroke="${g}" stroke-width="3"/>
-        <path d="M32 11l5.4 13.6L51 30l-13.6 5.4L32 49l-5.4-13.6L13 30l13.6-5.4L32 11z" fill="${g}" stroke="${a}" stroke-width="1.8" stroke-linejoin="round"/>
-        <circle cx="32" cy="30" r="4" fill="#ffffff"/>
+        <path d="M32 11l5.4 13.6L51 30l-13.6 5.4L32 49l-5.4-13.6L13 30l13.6-5.4L32 11z" fill="${a}" stroke="#fffdf7" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="32" cy="30" r="4.5" fill="#008751"/>
       </svg>`;
     case 'cloak':
     default:
       return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
         <circle cx="32" cy="32" r="28" fill="${p}" stroke="${a}" stroke-width="3"/>
-        <polygon points="32,12 47,32 32,52 17,32" fill="${g}" opacity="0.88" stroke="${a}" stroke-width="1.6"/>
-        <polygon points="32,12 47,32 32,32" fill="#ccfbf1" opacity="0.72"/>
-        <circle cx="32" cy="32" r="3.5" fill="#fff7db"/>
+        <path d="M14 26h36M14 38h36" stroke="#fffdf7" stroke-width="4" opacity="0.9"/>
+        <ellipse cx="32" cy="32" rx="11" ry="13" fill="#8c2329" stroke="${a}" stroke-width="2"/>
+        <path d="M32 20v24M32 33l7 5M32 33l-7 5" stroke="#3e0b10" stroke-width="1.8" stroke-linecap="round"/>
       </svg>`;
   }
 }
 
 export function renderDecorSvg(item, size = 44) {
-  const accent = item?.accentHex ?? '#2dd4bf';
+  const accent = item?.accentHex ?? '#f5b82e';
 
   switch (item?.icon) {
     case 'lantern':
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <path d="M20 8h8M16 14h16l-2 22H18L16 14z" fill="rgba(16,46,39,0.9)" stroke="#e8b856" stroke-width="2" stroke-linejoin="round"/>
-        <ellipse cx="24" cy="25" rx="5.5" ry="7" fill="${accent}" opacity="0.85"/>
-        <circle cx="24" cy="23" r="2.8" fill="#fef08a"/>
-        <path d="M18 36h12v4H18z" fill="#e8b856"/>
+        <path d="M19 8h10M15 14h18l-3 22H18L15 14z" fill="#3d2214" stroke="#f5b82e" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="24" cy="25" rx="6" ry="7.5" fill="${accent}" opacity="0.92"/>
+        <circle cx="24" cy="23" r="3" fill="#fff099"/>
+        <path d="M18 36h12v4H18z" fill="#f5b82e"/>
       </svg>`;
     case 'chime':
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <path d="M10 12h28" stroke="#e8b856" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M16 12v14M24 12v22M32 12v17" stroke="#cbd5e1" stroke-width="1.6"/>
-        <polygon points="16,24 20,30 16,36 12,30" fill="${accent}" stroke="#e0f2fe" stroke-width="1.2"/>
-        <polygon points="24,31 28.5,38 24,44 19.5,38" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/>
-        <polygon points="32,27 36,33 32,39 28,33" fill="${accent}" stroke="#e0f2fe" stroke-width="1.2"/>
+        <ellipse cx="24" cy="14" rx="12" ry="5" fill="#8f4f1c" stroke="#ffe07a" stroke-width="2"/>
+        <path d="M12 14l4 20h16l4-20" fill="#b84723" stroke="#ffe07a" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="24" cy="34" rx="8" ry="4" fill="#8f4f1c" stroke="#ffe07a" stroke-width="1.6"/>
+        <path d="M16 18l4 16M24 19v15M32 18l-4 16" stroke="#fff5e1" stroke-width="1.4" opacity="0.85"/>
       </svg>`;
     case 'sundial':
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <ellipse cx="24" cy="34" rx="15" ry="7" fill="#3d2b18" stroke="${accent}" stroke-width="2"/>
-        <polygon points="24,11 32,33 24,34" fill="${accent}" stroke="#fef08a" stroke-width="1.4" stroke-linejoin="round"/>
-        <circle cx="24" cy="11" r="2.6" fill="#fef08a"/>
+        <rect x="10" y="9" width="28" height="30" rx="4" fill="#7c2b1a" stroke="${accent}" stroke-width="2.2"/>
+        <path d="M24 14l9 10-9 10-9-10 9-10z" fill="${accent}" stroke="#3d2214" stroke-width="1.4"/>
+        <circle cx="24" cy="24" r="3" fill="#fffdf7"/>
       </svg>`;
     case 'basin':
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <path d="M9 24h30l-4 13H13L9 24z" fill="#0d3b47" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>
-        <ellipse cx="24" cy="24" rx="15" ry="5" fill="#165a6b" stroke="${accent}" stroke-width="1.5"/>
-        <circle cx="24" cy="21" r="5" fill="#e0faff" stroke="#a5f3fc" stroke-width="1.3"/>
-        <circle cx="17" cy="23" r="2.6" fill="${accent}"/>
-        <circle cx="31" cy="23" r="2.6" fill="#67e8f9"/>
+        <path d="M9 24h30l-4 13H13L9 24z" fill="#8f4f1c" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="24" cy="24" rx="15" ry="5" fill="#0b6e78" stroke="#ffe07a" stroke-width="1.5"/>
+        <ellipse cx="24" cy="21" rx="6" ry="7" fill="#f5b82e" stroke="#6b3e04" stroke-width="1.3"/>
       </svg>`;
     case 'orrery':
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <circle cx="24" cy="24" r="14" fill="none" stroke="${accent}" stroke-width="1.8"/>
-        <ellipse cx="24" cy="24" rx="18" ry="6.5" transform="rotate(-24 24 24)" fill="none" stroke="#e8b856" stroke-width="1.8"/>
-        <circle cx="24" cy="24" r="5" fill="#fef08a"/>
-        <circle cx="38" cy="18" r="3" fill="${accent}"/>
-        <circle cx="12" cy="30" r="2.5" fill="#a5b4fc"/>
+        <circle cx="24" cy="24" r="15" fill="#006e41" stroke="${accent}" stroke-width="2"/>
+        <path d="M12 24h24M24 12v24" stroke="#fffdf7" stroke-width="2.2" opacity="0.85"/>
+        <circle cx="24" cy="24" r="6" fill="#f5b82e" stroke="#3d2214" stroke-width="1.4"/>
       </svg>`;
     case 'fountain':
     default:
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <path d="M8 34h32l-3 7H11l-3-7z" fill="#17443a" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M24 10c-5 8-9 13-9 21h18c0-8-4-13-9-21z" fill="rgba(45,212,191,0.35)" stroke="#99f6e4" stroke-width="1.6"/>
-        <polygon points="24,14 29,24 24,33 19,24" fill="${accent}" stroke="#fff7db" stroke-width="1.2"/>
-        <circle cx="24" cy="10" r="2.8" fill="#fef08a"/>
+        <path d="M9 34h30l-3 7H12l-3-7z" fill="#3d2214" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="24" cy="22" rx="10" ry="12" fill="#8c2329" stroke="#f5b82e" stroke-width="2"/>
+        <ellipse cx="21" cy="18" rx="3.4" ry="4.8" fill="#d96b6d" opacity="0.72"/>
+        <path d="M24 10v24M24 23l6.5 4.2M24 23l-6.5 4.2" stroke="#3e0b10" stroke-width="1.6" stroke-linecap="round"/>
       </svg>`;
   }
 }

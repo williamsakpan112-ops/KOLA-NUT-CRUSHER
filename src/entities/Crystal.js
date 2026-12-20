@@ -7,6 +7,7 @@
 
 import Phaser from 'phaser';
 import { ASSET_KEYS, CRYSTAL_TYPE_MAP } from '../data/config.js';
+import { THEME_OBSTACLES, THEME_SPECIALS } from '../data/theme.js';
 
 export class Crystal {
   constructor(scene, model, x, y, cellSize, reducedMotion = false) {
@@ -26,22 +27,30 @@ export class Crystal {
     this._hinted = false;
     this._pulseTween = null;
     this._haloTween = null;
+    this._hoverTween = null;
+    this._isActionAnimating = false;
 
+    const isPrism = model.specialType === 'prism';
     const textureKey = model.isSpirit
       ? ASSET_KEYS.FOREST_SPIRIT
       : model.isObstacle
       ? model.layers >= 2
         ? ASSET_KEYS.OBSTACLE_STONE_2
         : ASSET_KEYS.OBSTACLE_STONE
+      : isPrism
+      ? ASSET_KEYS.PARTICLE_GLOW
       : `${ASSET_KEYS.CRYSTAL_PREFIX}${model.type}`;
 
     this.isObstacle = Boolean(model.isObstacle);
     this.isSpirit = Boolean(model.isSpirit);
+    this.specialType = model.specialType ?? null;
     this.layers = model.layers ?? 0;
     this.def = this.isSpirit
-      ? { name: 'Forest Spirit', shape: 'spirit', symbol: 'spirit' }
+      ? { name: THEME_OBSTACLES.spirit.name, shape: 'spirit', symbol: 'spirit' }
       : this.isObstacle
-      ? { name: 'Stone Barrier', shape: 'stone', symbol: 'stone' }
+      ? { name: THEME_OBSTACLES.stone.name, shape: 'stone', symbol: 'stone' }
+      : isPrism
+      ? { name: THEME_SPECIALS.prism.name, shape: 'prism', symbol: 'prism' }
       : CRYSTAL_TYPE_MAP[model.type] ?? { name: model.type, shape: 'gem', symbol: 'rune' };
 
     if (this.isObstacle) {
@@ -50,20 +59,113 @@ export class Crystal {
       this.baseSize = cellSize * 0.92;
     }
 
-    // Soft additive aura rendered strictly underneath this piece when selected/hinted/spirit
+    // Soft additive aura rendered strictly underneath this piece when selected/hinted/spirit/special
     this.halo = scene.add.image(x, y, ASSET_KEYS.PARTICLE_GLOW);
-    this.halo.setDisplaySize(cellSize * 1.18, cellSize * 1.18);
+    this.halo.setDisplaySize(cellSize * (this.specialType ? 1.28 : 1.18), cellSize * (this.specialType ? 1.28 : 1.18));
     this.halo.setBlendMode(Phaser.BlendModes.ADD);
-    this.halo.setAlpha(this.isSpirit ? 0.55 : 0);
-    if (this.isSpirit) this.halo.setTint(0x5eead4);
+    if (this.isSpirit) {
+      this.halo.setAlpha(0.55);
+      this.halo.setTint(0xffe07a);
+    } else if (this.specialType) {
+      this.halo.setAlpha(isPrism ? 0.85 : 0.45);
+      this.halo.setTint(
+        isPrism ? 0xf5b82e : this.specialType === 'nova' ? 0xf5b82e : this.specialType === 'beam_v' ? 0x00a862 : 0xff6b2b
+      );
+    } else {
+      this.halo.setAlpha(0);
+    }
     this.halo.setDepth(2);
 
     this.sprite = scene.add.image(x, y, textureKey);
     this.sprite.setDisplaySize(this.baseSize, this.baseSize);
+    if (isPrism) {
+      this.sprite.setTint(0xfef9c3);
+      this.sprite.setAlpha(0.95);
+    }
     this.sprite.setDepth(3);
     this.sprite.setData('crystalId', this.id);
     this.sprite.setData('row', this.row);
     this.sprite.setData('col', this.column);
+    this.sprite.setData('specialType', this.specialType ?? '');
+
+    this.specialBadge = this._buildSpecialBadge(x, y);
+  }
+
+  _buildSpecialBadge(x, y) {
+    if (!this.specialType) return null;
+    const g = this.scene.add.graphics({ x, y });
+    g.setDepth(4.2);
+    const r = this.baseSize * 0.36;
+
+    if (this.specialType === 'beam_h') {
+      // Pepper Flame — fiery sunset-orange horizontal flame arrows
+      g.lineStyle(4.2, 0x5c1104, 0.88);
+      g.beginPath();
+      g.moveTo(-r * 1.05, 0);
+      g.lineTo(r * 1.05, 0);
+      g.strokePath();
+      g.lineStyle(2.8, 0xffd166, 0.98);
+      g.beginPath();
+      g.moveTo(-r * 1.05, 0);
+      g.lineTo(r * 1.05, 0);
+      g.strokePath();
+      g.fillStyle(0xff6b2b, 0.98);
+      g.fillTriangle(-r * 1.22, 0, -r * 0.58, -r * 0.36, -r * 0.58, r * 0.36);
+      g.fillTriangle(r * 1.22, 0, r * 0.58, -r * 0.36, r * 0.58, r * 0.36);
+    } else if (this.specialType === 'beam_v') {
+      // Palm Fall — vibrant emerald vertical surge arrows
+      g.lineStyle(4.2, 0x063d22, 0.88);
+      g.beginPath();
+      g.moveTo(0, -r * 1.05);
+      g.lineTo(0, r * 1.05);
+      g.strokePath();
+      g.lineStyle(2.8, 0xdcfce7, 0.98);
+      g.beginPath();
+      g.moveTo(0, -r * 1.05);
+      g.lineTo(0, r * 1.05);
+      g.strokePath();
+      g.fillStyle(0x00a862, 0.98);
+      g.fillTriangle(0, -r * 1.22, -r * 0.36, -r * 0.58, r * 0.36, -r * 0.58);
+      g.fillTriangle(0, r * 1.22, -r * 0.36, r * 0.58, r * 0.36, r * 0.58);
+    } else if (this.specialType === 'nova') {
+      // Golden Kola Nut — radiant golden starburst aura
+      g.lineStyle(3.2, 0x8d5606, 0.85);
+      g.strokeCircle(0, 0, r * 1.04);
+      g.lineStyle(2.6, 0xffe07a, 0.98);
+      g.strokeCircle(0, 0, r * 0.98);
+      g.lineStyle(2, 0xf07124, 0.92);
+      g.strokeCircle(0, 0, r * 0.68);
+      g.fillStyle(0xfff5c2, 0.98);
+      g.fillCircle(0, 0, r * 0.24);
+    } else if (this.specialType === 'prism') {
+      // Ankara-patterned wild tile (geometric celebratory wax-print segments)
+      g.fillStyle(0x2b1206, 0.96);
+      g.fillCircle(0, 0, r * 1.12);
+      g.lineStyle(2.8, 0xffe07a, 0.98);
+      g.strokeCircle(0, 0, r * 1.1);
+      const colors = [0x008751, 0xf5b82e, 0xb02472, 0x1c5ea8, 0xf07124, 0xfff5e1];
+      for (let i = 0; i < 6; i += 1) {
+        const a1 = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+        const a2 = (Math.PI * 2 * (i + 1)) / 6 - Math.PI / 2;
+        g.fillStyle(colors[i], 0.97);
+        g.fillTriangle(
+          0,
+          0,
+          Math.cos(a1) * r * 0.9,
+          Math.sin(a1) * r * 0.9,
+          Math.cos(a2) * r * 0.9,
+          Math.sin(a2) * r * 0.9
+        );
+      }
+      g.lineStyle(1.8, 0x2b1206, 0.9);
+      g.strokeCircle(0, 0, r * 0.56);
+      g.fillStyle(0xffe07a, 0.98);
+      g.fillCircle(0, 0, r * 0.34);
+      g.fillStyle(0x7d2027, 0.95);
+      g.fillCircle(0, 0, r * 0.16);
+    }
+
+    return g;
   }
 
   setStoneLayers(layers) {
@@ -88,6 +190,7 @@ export class Crystal {
     this.baseY = y;
     this.sprite.setPosition(x, y);
     this.halo.setPosition(x, y);
+    this.specialBadge?.setPosition(x, y);
   }
 
   setReducedMotion(reduced) {
@@ -100,21 +203,27 @@ export class Crystal {
   setHovered(hovered) {
     if (this._hovered === hovered) return;
     this._hovered = hovered;
-    if (this._selected) return;
+    if (this._selected || this._isActionAnimating) return;
 
-    this.scene.tweens.killTweensOf(this.sprite);
+    if (this._hoverTween) {
+      this._hoverTween.stop();
+      this._hoverTween = null;
+    }
     const targetSize = hovered ? this.baseSize * 1.07 : this.baseSize;
     const duration = this.reducedMotion ? 0 : 90;
     if (duration === 0) {
       this.sprite.setDisplaySize(targetSize, targetSize);
       return;
     }
-    this.scene.tweens.add({
+    this._hoverTween = this.scene.tweens.add({
       targets: this.sprite,
       displayWidth: targetSize,
       displayHeight: targetSize,
       duration,
       ease: 'Sine.easeOut',
+      onComplete: () => {
+        this._hoverTween = null;
+      },
     });
   }
 
@@ -138,8 +247,8 @@ export class Crystal {
       return;
     }
 
-    this.halo.setTint(0x2dd4bf);
-    this.halo.setAlpha(0.75);
+    this.halo.setTint(0x00a862);
+    this.halo.setAlpha(0.78);
     if (this.reducedMotion) return;
 
     this._pulseTween = this.scene.tweens.add({
@@ -165,6 +274,10 @@ export class Crystal {
   }
 
   _stopAmbientTweens() {
+    if (this._hoverTween) {
+      this._hoverTween.stop();
+      this._hoverTween = null;
+    }
     if (this._pulseTween) {
       this._pulseTween.stop();
       this._pulseTween = null;
@@ -175,6 +288,7 @@ export class Crystal {
     }
     this.scene.tweens.killTweensOf(this.sprite);
     this.scene.tweens.killTweensOf(this.halo);
+    if (this.specialBadge) this.scene.tweens.killTweensOf(this.specialBadge);
   }
 
   _refreshSelectionAnimation() {
@@ -228,6 +342,7 @@ export class Crystal {
 
   animateSwapTo(targetX, targetY, durationMs = 165, isLead = false) {
     this._stopAmbientTweens();
+    this._isActionAnimating = true;
     this.sprite.setDepth(isLead ? 8 : 6.8);
     this.halo.setAlpha(isLead ? 0.35 : 0);
     if (isLead) {
@@ -237,6 +352,28 @@ export class Crystal {
 
     const ms = this.reducedMotion ? 40 : durationMs;
     return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        this._isActionAnimating = false;
+        if (this.sprite?.active) {
+          this.sprite.setPosition(targetX, targetY);
+          this.sprite.setDisplaySize(this.baseSize, this.baseSize);
+          this.sprite.setDepth(3);
+        }
+        if (this.halo?.active) {
+          this.halo.setPosition(targetX, targetY);
+          this.halo.setAlpha(this.specialType ? 0.45 : 0);
+          if (!this.specialType) this.halo.clearTint();
+        }
+        if (this.specialBadge?.active) {
+          this.specialBadge.setPosition(targetX, targetY);
+          this.specialBadge.setDepth(4.2);
+        }
+        resolve();
+      };
+
       if (!this.reducedMotion) {
         this.scene.tweens.add({
           targets: this.sprite,
@@ -248,25 +385,24 @@ export class Crystal {
         });
       }
 
+      const moveTargets = this.specialBadge
+        ? [this.sprite, this.halo, this.specialBadge]
+        : [this.sprite, this.halo];
       this.scene.tweens.add({
-        targets: [this.sprite, this.halo],
+        targets: moveTargets,
         x: targetX,
         y: targetY,
         duration: ms,
         ease: 'Cubic.easeOut',
-        onComplete: () => {
-          this.halo.setAlpha(0);
-          this.halo.clearTint();
-          this.sprite.setDisplaySize(this.baseSize, this.baseSize);
-          this.sprite.setDepth(3);
-          resolve();
-        },
+        onComplete: finish,
+        onStop: finish,
       });
     });
   }
 
   animateInvalidSwap(towardX, towardY, durationMs = 140) {
     this._stopAmbientTweens();
+    this._isActionAnimating = true;
     this.sprite.setDepth(7);
     this.halo.setAlpha(0);
     const originX = this.baseX;
@@ -274,24 +410,36 @@ export class Crystal {
     const ms = this.reducedMotion ? 60 : durationMs;
 
     return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        this._isActionAnimating = false;
+        if (this.sprite?.active) {
+          if (this.specialType === 'prism') this.sprite.setTint(0xfef9c3);
+          else this.sprite.clearTint();
+          this.sprite.setPosition(originX, originY);
+          this.sprite.setDisplaySize(this.baseSize, this.baseSize);
+          this.sprite.setDepth(3);
+        }
+        if (this.halo?.active) this.halo.setPosition(originX, originY);
+        if (this.specialBadge?.active) this.specialBadge.setPosition(originX, originY);
+        resolve();
+      };
+
+      const bounceTargets = this.specialBadge ? [this.sprite, this.specialBadge] : this.sprite;
       this.scene.tweens.add({
-        targets: this.sprite,
+        targets: bounceTargets,
         x: towardX,
         y: towardY,
         duration: ms,
         ease: 'Quad.easeOut',
         yoyo: true,
         onYoyo: () => {
-          this.sprite.setTint(0xff9b9b);
+          if (this.sprite?.active) this.sprite.setTint(0xff9b9b);
         },
-        onComplete: () => {
-          this.sprite.clearTint();
-          this.sprite.setPosition(originX, originY);
-          this.halo.setPosition(originX, originY);
-          this.sprite.setDisplaySize(this.baseSize, this.baseSize);
-          this.sprite.setDepth(3);
-          resolve();
-        },
+        onComplete: finish,
+        onStop: finish,
       });
     });
   }
@@ -333,6 +481,7 @@ export class Crystal {
 
   animateClear(durationMs = 180, tintHex = 0xffe07a) {
     this._stopAmbientTweens();
+    this._isActionAnimating = true;
     this.sprite.setDepth(6.5);
     this.halo.setPosition(this.baseX, this.baseY);
     this.halo.setTint(tintHex);
@@ -341,17 +490,37 @@ export class Crystal {
 
     const ms = this.reducedMotion ? 50 : durationMs;
     return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        this._isActionAnimating = false;
+        if (this.halo?.active) this.halo.setAlpha(0);
+        resolve();
+      };
+
       if (this.reducedMotion) {
+        const fadeTargets = this.specialBadge
+          ? [this.sprite, this.halo, this.specialBadge]
+          : [this.sprite, this.halo];
         this.scene.tweens.add({
-          targets: [this.sprite, this.halo],
+          targets: fadeTargets,
           alpha: 0,
           duration: ms,
-          onComplete: () => {
-            this.halo.setAlpha(0);
-            resolve();
-          },
+          onComplete: finish,
+          onStop: finish,
         });
         return;
+      }
+
+      if (this.specialBadge) {
+        this.scene.tweens.add({
+          targets: this.specialBadge,
+          alpha: 0,
+          scale: 1.35,
+          duration: ms,
+          ease: 'Quad.easeOut',
+        });
       }
 
       // Crisp jewel pop-expand with colored halo bloom, then luminous shrink-vanish
@@ -363,7 +532,7 @@ export class Crystal {
         ease: 'Quad.easeOut',
         onComplete: () => {
           if (!this.sprite?.active) {
-            resolve();
+            finish();
             return;
           }
           this.scene.tweens.add({
@@ -374,12 +543,11 @@ export class Crystal {
             angle: 14,
             duration: Math.max(70, Math.floor(ms * 0.7)),
             ease: 'Back.easeIn',
-            onComplete: () => {
-              this.halo.setAlpha(0);
-              resolve();
-            },
+            onComplete: finish,
+            onStop: finish,
           });
         },
+        onStop: finish,
       });
 
       this.scene.tweens.add({
@@ -395,6 +563,7 @@ export class Crystal {
 
   animateFallTo(targetX, targetY, distanceRows = 1, baseMs = 95) {
     this._stopAmbientTweens();
+    this._isActionAnimating = true;
     this.baseX = targetX;
     this.baseY = targetY;
     this.sprite.setDepth(3);
@@ -406,16 +575,35 @@ export class Crystal {
     const squashFactor = Math.min(0.14, 0.055 + dist * 0.018);
 
     return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        this._isActionAnimating = false;
+        if (this.specialType && this.halo?.active) {
+          this.halo.setAlpha(this.specialType === 'prism' ? 0.85 : 0.45);
+        }
+        if (this.sprite?.active) {
+          this.sprite.setPosition(targetX, targetY);
+          this.sprite.setDisplaySize(this.baseSize, this.baseSize);
+        }
+        if (this.halo?.active) this.halo.setPosition(targetX, targetY);
+        if (this.specialBadge?.active) this.specialBadge.setPosition(targetX, targetY);
+        resolve();
+      };
+
+      const fallTargets = this.specialBadge
+        ? [this.sprite, this.halo, this.specialBadge]
+        : [this.sprite, this.halo];
       this.scene.tweens.add({
-        targets: [this.sprite, this.halo],
+        targets: fallTargets,
         x: targetX,
         y: targetY,
         duration: ms,
         ease: 'Quad.easeIn',
         onComplete: () => {
           if (this.reducedMotion || !this.sprite?.active) {
-            if (this.sprite?.active) this.sprite.setDisplaySize(this.baseSize, this.baseSize);
-            resolve();
+            finish();
             return;
           }
           // Tactile gravity landing squash & spring settle
@@ -426,12 +614,11 @@ export class Crystal {
             duration: 58,
             ease: 'Quad.easeOut',
             yoyo: true,
-            onComplete: () => {
-              if (this.sprite?.active) this.sprite.setDisplaySize(this.baseSize, this.baseSize);
-              resolve();
-            },
+            onComplete: finish,
+            onStop: finish,
           });
         },
+        onStop: finish,
       });
     });
   }
@@ -475,5 +662,7 @@ export class Crystal {
     this._stopAmbientTweens();
     this.sprite.destroy();
     this.halo.destroy();
+    this.specialBadge?.destroy();
+    this.specialBadge = null;
   }
 }

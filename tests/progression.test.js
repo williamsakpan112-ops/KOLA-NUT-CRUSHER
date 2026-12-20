@@ -86,7 +86,7 @@ test('ProgressionManager gates world unlocks, calculates stars/coins, and tracks
   assert.equal(pm.isLevelUnlocked(1), true);
   assert.equal(pm.isLevelUnlocked(5), false);
   assert.equal(pm.getWorldProgress(1).restorationPercent, 0);
-  assert.equal(pm.getWorldProgress(1).restorationLabel, 'Misted Glade');
+  assert.equal(pm.getWorldProgress(1).restorationLabel, 'Dusty Path');
 
   // Clear Stage 1 with 3 stars
   const r1 = pm.recordLevelCompletion(1, 5000);
@@ -94,7 +94,7 @@ test('ProgressionManager gates world unlocks, calculates stars/coins, and tracks
   assert.equal(r1.starsEarned, 3);
   assert.equal(r1.coinsEarned, 65); // 20 first-clear + 25 3-star + 20 3-star mastery bonus
   assert.equal(r1.restorationAfter, 25);
-  assert.equal(r1.restorationLabel, 'Rivers Awakened');
+  assert.equal(r1.restorationLabel, 'Palm Breeze');
   assert.equal(r1.newlyUnlockedWorlds.length, 0);
   assert.equal(pm.isWorldUnlocked(2), false);
 
@@ -113,7 +113,7 @@ test('ProgressionManager gates world unlocks, calculates stars/coins, and tracks
   pm.recordLevelCompletion(3, 2000);
   const r4 = pm.recordLevelCompletion(4, 3000);
   assert.equal(r4.restorationAfter, 100);
-  assert.equal(r4.restorationLabel, 'Valley Restored');
+  assert.equal(r4.restorationLabel, 'Village Feasting');
   assert.equal(pm.getWorldProgress(1).isFullyRestored, true);
 
   // Replaying Stage 2 with higher score upgrades stars without duplicating clears
@@ -130,7 +130,7 @@ test('ProgressionManager gates world unlocks, calculates stars/coins, and tracks
   assert.equal(reloadedPm.isWorldUnlocked(2), true);
   assert.equal(reloadedPm.getWorldProgress(1).restorationPercent, 100);
   assert.equal(reloadedSave.data.levelStars[2], 3);
-  assert.equal(getWorldById(2).name, 'Crystal Mountains');
+  assert.equal(getWorldById(2).name, 'Kano Old City');
 });
 
 test('world unlock cascade progresses cleanly through World 5 (Skybound Empire)', () => {

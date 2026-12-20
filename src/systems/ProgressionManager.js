@@ -270,9 +270,16 @@ export class ProgressionManager {
     this.data.currentLevel = levelNumber;
 
     const newlyUnlockedWorlds = [];
+    if (!Array.isArray(this.data.unlockedWorlds)) {
+      this.data.unlockedWorlds = [1];
+    }
     for (const w of WORLDS) {
       if (!unlockedBefore.has(w.id) && this.isWorldUnlocked(w.id)) {
         newlyUnlockedWorlds.push(w);
+        if (!this.data.unlockedWorlds.includes(w.id)) {
+          this.data.unlockedWorlds.push(w.id);
+          this.data.unlockedWorlds.sort((a, b) => a - b);
+        }
         const firstStage = w.levelRange[0];
         if (!this.data.unlockedLevels.includes(firstStage)) {
           this.data.unlockedLevels.push(firstStage);

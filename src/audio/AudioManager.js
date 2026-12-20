@@ -1,9 +1,9 @@
 /**
- * Crystal Frontier — AudioManager (Web Audio Synthesizer & Dual-Bus Mixer)
- * 100% original synthesized chimes, resonant world pads, and tactile UI cues.
- * Strictly separates Music and Sound Effects buses with independent mute flags
- * and volume sliders, smooth pause ducking, visibility pausing, and browser
- * user-gesture unlocking. Zero external audio fetches or licensing risk.
+ * Kola Nut Crush — AudioManager (Web Audio Afrobeats Synthesizer & Dual-Bus Mixer)
+ * 100% original synthesized kalimba melodies, talking-drum basslines, shekere shaker
+ * pulses, and warm tactile UI cues. Strictly separates Music and Sound Effects
+ * buses with independent mute flags, volume sliders, pause ducking, visibility
+ * pausing, and user-gesture unlocking. Zero external audio files or licensing risk.
  */
 
 import { WORLDS } from '../data/worlds.js';
@@ -15,6 +15,7 @@ import {
   computePitchJitter,
   getCascadeChord,
   getSpecialSoundSpec,
+  getWorldGroove,
 } from './audioProfiles.js';
 
 export class AudioManager {
@@ -23,6 +24,7 @@ export class AudioManager {
     this._ctx = null;
     this._sfxGain = null;
     this._musicGain = null;
+    this._noiseBuffer = null;
     this._unlocked = false;
     this._gestureBound = false;
     this._musicTimer = null;
@@ -49,9 +51,11 @@ export class AudioManager {
       if (this._currentMusicKey && this.isMusicEnabled() && this._musicTimer === null) {
         this._startMusicKey(this._currentMusicKey);
       }
-      window.removeEventListener('pointerdown', this._onGesture, true);
-      window.removeEventListener('keydown', this._onGesture, true);
-      window.removeEventListener('touchstart', this._onGesture, true);
+      if (this._ctx && this._ctx.state === 'running') {
+        window.removeEventListener('pointerdown', this._onGesture, true);
+        window.removeEventListener('keydown', this._onGesture, true);
+        window.removeEventListener('touchstart', this._onGesture, true);
+      }
     };
 
     this._onVisibility = () => {
@@ -84,6 +88,7 @@ export class AudioManager {
       this._onVisibility = null;
     }
     this._gestureBound = false;
+    this._noiseBuffer = null;
     if (this._ctx && typeof this._ctx.close === 'function') {
       this._ctx.close().catch(() => {});
       this._ctx = null;
@@ -124,22 +129,22 @@ export class AudioManager {
   }
 
   getSoundVolume() {
-    return clampVolume(this._saveManager?.getSettings().soundVolume, AUDIO_DEULTS.soundVolume);
+    return clampVolume(this._saveManager?.getSettings().soundVolume, AUDIO_DEFAULTS.soundVolume);
   }
 
   getMusicVolume() {
-    return clampVolume(this._saveManager?.getSettings().musicVolume, AUDIO_DEULTS.musicVolume);
+    return clampVolume(this._saveManager?.getSettings().musicVolume, AUDIO_DEFAULTS.musicVolume);
   }
 
   setSoundVolume(volume) {
-    const next = clampVolume(volume, AUDIO_DEULTS.soundVolume);
+    const next = clampVolume(volume, AUDIO_DEFAULTS.soundVolume);
     this._saveManager?.updateSettings({ soundVolume: next });
     this._applyBusGains();
     return next;
   }
 
   setMusicVolume(volume) {
-    const next = clampVolume(volume, AUDIO_DEULTS.musicVolume);
+    const next = clampVolume(volume, AUDIO_DEFAULTS.musicVolume);
     this._saveManager?.updateSettings({ musicVolume: next });
     this._applyBusGains();
     return next;
@@ -156,7 +161,7 @@ export class AudioManager {
     if (!this._ctx || !this._sfxGain || !this._musicGain) return;
     const now = this._ctx.currentTime;
     const targetSfx = this.isSoundEnabled() ? this.getSoundVolume() : 0;
-    const duck = this._musicDucked ? AUDIO_DEULTS.musicDuckFactor : 1;
+    const duck = this._musicDucked ? AUDIO_DEFAULTS.musicDuckFactor : 1;
     const targetMusic = this.isMusicEnabled() ? this.getMusicVolume() * duck : 0;
 
     if (immediate) {
@@ -184,7 +189,7 @@ export class AudioManager {
     if (!isMusic && (!this.isSoundEnabled() || this.getSoundVolume() <= 0)) return;
     if (isMusic && (!this.isMusicEnabled() || this.getMusicVolume() <= 0)) return;
 
-    this.unlock();
+    if (!this._unlocked) return;
     if (!this._ctx || this._ctx.state !== 'running') return;
 
     const bus = isMusic ? this._musicGain : this._sfxGain;
@@ -199,28 +204,101 @@ export class AudioManager {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), now + durationSec);
     }
 
-    const attack = isMusic ? Math.min(0.14, durationSec * 0.22) : Math.min(0.018, durationSec * 0.2);
-    const safeVol = Math.max(AUDIO_DEULTS.minGain, volume);
-    gain.gain.setValueAtTime(AUDIO_DEULTS.minGain, now);
+    const attack = isMusic ? Math.min(0.06, durationSec * 0.18) : Math.min(0.015, durationSec * 0.18);
+    const safeVol = Math.max(AUDIO_DEFAULTS.minGain, volume);
+    gain.gain.setValueAtTime(AUDIO_DEFAULTS.minGain, now);
     gain.gain.exponentialRampToValueAtTime(safeVol, now + attack);
-    gain.gain.exponentialRampToValueAtTime(AUDIO_DEULTS.minGain, now + durationSec);
+    gain.gain.exponentialRampToValueAtTime(AUDIO_DEFAULTS.minGain, now + durationSec);
 
     osc.connect(gain);
     gain.connect(bus);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignore nodes already detached during context teardown.
+      }
+    };
     osc.start(now);
     osc.stop(now + durationSec + 0.04);
   }
 
   /**
-   * Starts the serene main-menu Sanctuary Dawn ambient loop.
+   * Warm pitch-bent talking drum (gangan) pulse.
+   */
+  _playTalkingDrum(startFreq = 115, endFreq = 165, durationSec = 0.16, volume = 0.032, delaySec = 0, isMusic = true) {
+    this.playTone(startFreq, durationSec, volume, 'triangle', delaySec, isMusic, endFreq);
+    this.playTone(startFreq * 0.5, durationSec * 0.9, volume * 0.65, 'sine', delaySec, isMusic, endFreq * 0.55);
+  }
+
+  /**
+   * Soft high-passed shekere shaker accent using a single cached noise buffer.
+   */
+  _playShekere(durationSec = 0.045, volume = 0.018, delaySec = 0, isMusic = true) {
+    if (!isMusic && (!this.isSoundEnabled() || this.getSoundVolume() <= 0)) return;
+    if (isMusic && (!this.isMusicEnabled() || this.getMusicVolume() <= 0)) return;
+    if (!this._unlocked || !this._ctx || this._ctx.state !== 'running') return;
+
+    const bus = isMusic ? this._musicGain : this._sfxGain;
+    if (!bus) return;
+
+    try {
+      if (!this._noiseBuffer && typeof this._ctx.createBuffer === 'function') {
+        const len = Math.max(1, Math.floor(this._ctx.sampleRate * 0.08));
+        const buf = this._ctx.createBuffer(1, len, this._ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i += 1) {
+          ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        }
+        this._noiseBuffer = buf;
+      }
+      if (!this._noiseBuffer) return;
+
+      const now = this._ctx.currentTime + delaySec;
+      const src = this._ctx.createBufferSource();
+      src.buffer = this._noiseBuffer;
+
+      const filter = this._ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(5400, now);
+      filter.Q.setValueAtTime(2.2, now);
+
+      const gain = this._ctx.createGain();
+      const safeVol = Math.max(AUDIO_DEFAULTS.minGain, volume);
+      gain.gain.setValueAtTime(AUDIO_DEFAULTS.minGain, now);
+      gain.gain.exponentialRampToValueAtTime(safeVol, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(AUDIO_DEFAULTS.minGain, now + durationSec);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(bus);
+      src.onended = () => {
+        try {
+          src.disconnect();
+          filter.disconnect();
+          gain.disconnect();
+        } catch {
+          // Ignore detached nodes.
+        }
+      };
+      src.start(now);
+      src.stop(now + durationSec + 0.02);
+    } catch {
+      // Optional noise texture falls back silently in restricted environments.
+    }
+  }
+
+  /**
+   * Starts the warm Lagos Market Sunset Afrobeats loop.
    */
   startMenuMusic() {
     this._startMusicKey('menu');
   }
 
   /**
-   * Starts a gentle, world-specific ambient music loop with warm pad chords
-   * and an arpeggiated crystalline melody matching the kingdom's mood.
+   * Starts an original upbeat world-specific Nigerian groove with kalimba
+   * melodies, talking-drum syncopation, and light shekere shimmer.
    */
   startWorldMusic(worldKey) {
     const world = WORLDS.find((w) => w.key === worldKey) ?? WORLDS[0];
@@ -246,43 +324,68 @@ export class AudioManager {
     const isMenu = musicKey === 'menu';
     const world = isMenu ? null : WORLDS.find((w) => w.key === musicKey) ?? WORLDS[0];
     const profile = isMenu ? MUSIC_PATTERNS.menu : world.musicProfile;
-    const arpeggio = isMenu ? MUSIC_PATTERNS.menu.arpeggio : MUSIC_PATTERNS.gameplayArpeggio;
+    const groove = isMenu ? MUSIC_PATTERNS.menu : getWorldGroove(world.key);
+    const arpeggio = groove.arpeggio ?? MUSIC_PATTERNS.gameplayArpeggio;
+    const drumSteps = groove.drumSteps ?? [0, 3, 4, 6];
+    const shakerSteps = groove.shakerSteps ?? [1, 3, 5, 7];
+    const [drumLow, drumHigh] = groove.drumPitch ?? [115, 168];
 
     const playStep = () => {
       if (!this.isMusicEnabled()) {
         this.stopMusic();
         return;
       }
+      if (!this._unlocked || !this._ctx || this._ctx.state !== 'running') return;
+
       const scale = profile.scale;
       const step = this._musicStep;
+      const barStep = step % 8;
       const idx = arpeggio[step % arpeggio.length] % scale.length;
       const rootFreq = scale[idx];
       const beatSec = profile.tempoMs / 1000;
 
-      // Primary crystalline arpeggio note
-      this.playTone(rootFreq, beatSec * 1.38, profile.volume, profile.wave, 0, true);
+      // Primary kalimba / highlife pluck
+      this.playTone(rootFreq, beatSec * 0.92, profile.volume, profile.wave, 0, true);
 
-      // Soft fifth shimmer on alternating phrases for depth
-      if (step % 4 === 2) {
-        this.playTone(
-          rootFreq * 1.5,
-          beatSec * 1.65,
-          profile.volume * 0.36,
-          'sine',
-          0.12,
+      // Syncopated talking-drum pulse (Afrobeats 3-2 feel)
+      if (drumSteps.includes(barStep)) {
+        const up = barStep === 3 || barStep === 6;
+        this._playTalkingDrum(
+          up ? drumLow : drumHigh,
+          up ? drumHigh : drumLow,
+          Math.min(0.22, beatSec * 0.42),
+          profile.volume * 1.18,
+          0,
           true
         );
       }
 
-      // Warm sustained harmonic pad chord every 4 steps
-      if (step % 4 === 0) {
+      // Soft shekere off-beat shimmer
+      if (shakerSteps.includes(barStep)) {
+        this._playShekere(0.048, profile.volume * 0.55, 0.02, true);
+      }
+
+      // Gentle highlife third/fifth harmonic sparkle on alternating phrases
+      if (barStep === 2 || barStep === 6) {
+        this.playTone(
+          rootFreq * 1.25,
+          beatSec * 0.85,
+          profile.volume * 0.42,
+          'sine',
+          0.08,
+          true
+        );
+      }
+
+      // Warm sustained chord bed once per 8-step phrase
+      if (barStep === 0) {
         const padRoot = scale[0] * 0.5;
         const padThird = scale[2] * 0.5;
         const padFifth = scale[3] * 0.5;
-        const padDur = beatSec * 4.1;
-        this.playTone(padRoot, padDur, profile.volume * 0.5, 'sine', 0.04, true);
-        this.playTone(padThird, padDur, profile.volume * 0.3, 'sine', 0.08, true);
-        this.playTone(padFifth, padDur, profile.volume * 0.25, 'sine', 0.12, true);
+        const padDur = beatSec * 6.8;
+        this.playTone(padRoot, padDur, profile.volume * 0.42, 'sine', 0.02, true);
+        this.playTone(padThird, padDur, profile.volume * 0.25, 'sine', 0.05, true);
+        this.playTone(padFifth, padDur, profile.volume * 0.22, 'sine', 0.08, true);
       }
 
       this._musicStep += 1;
@@ -314,8 +417,8 @@ export class AudioManager {
 
   playUiTap() {
     const jitter = computePitchJitter(Math.random(), 0.04);
-    this.playTone(587.33 * jitter, 0.08, 0.06, 'triangle');
-    this.playTone(880.0 * jitter, 0.065, 0.025, 'sine', 0.015);
+    this.playTone(587.33 * jitter, 0.075, 0.06, 'triangle');
+    this.playTone(880.0 * jitter, 0.06, 0.025, 'sine', 0.015);
   }
 
   playUiTab() {
@@ -324,9 +427,9 @@ export class AudioManager {
   }
 
   playTransition() {
-    this.playTone(392.0, 0.22, 0.055, 'sine', 0);
-    this.playTone(523.25, 0.24, 0.052, 'sine', 0.055);
-    this.playTone(659.25, 0.29, 0.045, 'triangle', 0.11);
+    this._playTalkingDrum(130, 195, 0.14, 0.055, 0, false);
+    this.playTone(523.25, 0.22, 0.052, 'sine', 0.045);
+    this.playTone(659.25, 0.26, 0.046, 'triangle', 0.1);
   }
 
   playRewardChime() {
@@ -334,31 +437,32 @@ export class AudioManager {
     notes.forEach((f, i) => {
       this.playTone(f, 0.22, 0.06, 'triangle', i * 0.055);
     });
+    this._playShekere(0.05, 0.022, 0.06, false);
   }
 
-  // ---- Gameplay Crystal & Board Sounds ----
+  // ---- Gameplay Feast Tile & Board Sounds ----
 
   playCrystalChime(index = 0) {
     const freq = CRYSTAL_CHIME_SCALE[Math.abs(index) % CRYSTAL_CHIME_SCALE.length];
-    this.playTone(freq, 0.18, 0.07, 'sine');
-    this.playTone(freq * 1.5, 0.14, 0.028, 'triangle', 0.02);
+    this.playTone(freq, 0.17, 0.068, 'triangle');
+    this.playTone(freq * 1.5, 0.13, 0.026, 'sine', 0.02);
   }
 
   playSelect() {
     const jitter = computePitchJitter(Math.random(), 0.06);
-    this.playTone(698.46 * jitter, 0.085, 0.058, 'triangle');
-    this.playTone(1046.5 * jitter, 0.075, 0.025, 'sine', 0.012);
+    this.playTone(698.46 * jitter, 0.08, 0.058, 'triangle');
+    this.playTone(1046.5 * jitter, 0.07, 0.025, 'sine', 0.012);
   }
 
   playSwap() {
     const jitter = computePitchJitter(Math.random(), 0.04);
-    this.playTone(415.3 * jitter, 0.075, 0.048, 'sine', 0, false, 523.25 * jitter);
-    this.playTone(554.37 * jitter, 0.09, 0.042, 'triangle', 0.04, false, 659.25 * jitter);
+    this.playTone(392.0 * jitter, 0.075, 0.05, 'sine', 0, false, 523.25 * jitter);
+    this.playTone(523.25 * jitter, 0.085, 0.042, 'triangle', 0.038, false, 659.25 * jitter);
   }
 
   playInvalidSwap() {
-    this.playTone(220.0, 0.11, 0.06, 'triangle', 0, false, 165.0);
-    this.playTone(174.61, 0.14, 0.052, 'sine', 0.065, false, 140.0);
+    this._playTalkingDrum(195, 130, 0.14, 0.062, 0, false);
+    this.playTone(174.61, 0.13, 0.045, 'sine', 0.06, false, 140.0);
   }
 
   playMatchChime(matchCount = 3) {
@@ -366,6 +470,8 @@ export class AudioManager {
     for (const note of chord.notes) {
       this.playTone(note.freq, note.duration, note.volume, note.wave, note.delay);
     }
+    this._playTalkingDrum(140, 192, 0.11, 0.046, 0, false);
+    this._playShekere(0.042, 0.02, 0.015, false);
   }
 
   playCascadeMatch(matchCount = 3, cascadeLevel = 1) {
@@ -373,6 +479,9 @@ export class AudioManager {
     for (const note of chord.notes) {
       this.playTone(note.freq, note.duration, note.volume, note.wave, note.delay);
     }
+    const pitchBoost = Math.min(1.45, 1 + (Math.max(1, cascadeLevel) - 1) * 0.09);
+    this._playTalkingDrum(148 * pitchBoost, 212 * pitchBoost, 0.12, 0.052, 0, false);
+    this._playShekere(0.046, 0.024, 0.02, false);
   }
 
   playSpecialPiece(type = 'hammer') {
@@ -388,52 +497,67 @@ export class AudioManager {
         note.endFreq ?? null
       );
     }
+    if (type !== 'swap') {
+      this._playShekere(0.06, 0.026, 0.025, false);
+    }
   }
 
   playObjectiveComplete() {
-    this.playTone(587.33, 0.19, 0.068, 'sine', 0);
-    this.playTone(880.0, 0.24, 0.072, 'triangle', 0.065);
-    this.playTone(1174.66, 0.34, 0.055, 'sine', 0.13);
+    this._playTalkingDrum(150, 225, 0.14, 0.06, 0, false);
+    this.playTone(587.33, 0.19, 0.068, 'sine', 0.03);
+    this.playTone(880.0, 0.24, 0.072, 'triangle', 0.085);
+    this.playTone(1174.66, 0.34, 0.055, 'sine', 0.15);
   }
 
   playShuffle() {
-    this.playTone(392.0, 0.11, 0.048, 'triangle', 0);
-    this.playTone(493.88, 0.11, 0.048, 'triangle', 0.055);
-    this.playTone(587.33, 0.13, 0.05, 'sine', 0.11);
-    this.playTone(783.99, 0.16, 0.036, 'sine', 0.16);
+    this._playShekere(0.055, 0.03, 0, false);
+    this.playTone(392.0, 0.11, 0.048, 'triangle', 0.02);
+    this.playTone(493.88, 0.11, 0.048, 'triangle', 0.07);
+    this.playTone(587.33, 0.13, 0.05, 'sine', 0.12);
+    this.playTone(783.99, 0.16, 0.036, 'sine', 0.17);
   }
 
   // ---- Progression, Restoration, Victory & Defeat ----
 
   playWorldRestore() {
+    this._playTalkingDrum(135, 210, 0.18, 0.065, 0, false);
     const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
     notes.forEach((f, i) => {
-      this.playTone(f, 0.42, 0.06, 'sine', i * 0.08);
+      this.playTone(f, 0.4, 0.06, 'triangle', 0.04 + i * 0.08);
     });
   }
 
   playWorldUnlock() {
+    this._playTalkingDrum(145, 225, 0.16, 0.068, 0, false);
+    this._playShekere(0.06, 0.03, 0.04, false);
     const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
     notes.forEach((f, i) => {
-      this.playTone(f, 0.36, 0.068, 'triangle', i * 0.085);
+      this.playTone(f, 0.34, 0.068, 'triangle', i * 0.085);
     });
     this.playTone(523.25, 0.72, 0.045, 'sine', 0.34);
   }
 
   playVictory() {
-    const notes = [523.25, 659.25, 783.99, 1046.5];
+    // Festive Highlife victory riff + talking-drum celebration
+    this._playTalkingDrum(138, 220, 0.16, 0.075, 0, false);
+    this._playTalkingDrum(165, 246, 0.16, 0.065, 0.18, false);
+    this._playShekere(0.065, 0.032, 0.08, false);
+    this._playShekere(0.065, 0.028, 0.26, false);
+
+    const notes = [523.25, 659.25, 783.99, 880.0, 1046.5];
     notes.forEach((freq, i) => {
-      this.playTone(freq, 0.34, 0.072, 'triangle', i * 0.09);
+      this.playTone(freq, 0.3, 0.072, 'triangle', i * 0.085);
     });
-    // Warm radiant final chord sustain
-    this.playTone(523.25, 0.75, 0.042, 'sine', 0.36);
-    this.playTone(659.25, 0.75, 0.038, 'sine', 0.36);
-    this.playTone(783.99, 0.75, 0.035, 'sine', 0.36);
+    this.playTone(523.25, 0.75, 0.042, 'sine', 0.42);
+    this.playTone(659.25, 0.75, 0.038, 'sine', 0.42);
+    this.playTone(783.99, 0.75, 0.035, 'sine', 0.42);
   }
 
   playDefeat() {
-    this.playTone(392.0, 0.28, 0.058, 'triangle', 0, false, 369.99);
-    this.playTone(329.63, 0.32, 0.052, 'sine', 0.14);
-    this.playTone(261.63, 0.44, 0.048, 'sine', 0.29);
+    // Gentle, encouraging warm drum exhale (never harsh)
+    this._playTalkingDrum(210, 132, 0.22, 0.055, 0, false);
+    this.playTone(392.0, 0.26, 0.052, 'triangle', 0.04, false, 369.99);
+    this.playTone(329.63, 0.3, 0.048, 'sine', 0.18);
+    this.playTone(261.63, 0.42, 0.044, 'sine', 0.32);
   }
 }

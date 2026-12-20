@@ -1,14 +1,15 @@
 /**
- * Crystal Frontier — MenuScene
- * Renders the living Emerald Valley painted backdrop with gentle drifting
- * firefly motes, subtle parallax camera motion, and routes Continue (active stage),
- * Play (World Selection Map), Daily Challenge, Achievements, and Settings.
+ * Kola Nut Crush — MenuScene
+ * Renders the bustling Lagos Market at sunset backdrop with warm golden
+ * drifting dust motes, subtle parallax camera motion, and routes Continue
+ * (active stage), Play (World Map), Daily Market Challenge, Keepsakes, and Settings.
  */
 
 import Phaser from 'phaser';
 import { ASSET_KEYS, GAME_CONFIG, SCENE_KEYS } from '../data/config.js';
 import { getWorldForLevel } from '../data/worlds.js';
 import { GAME_STATES, GameStateMachine } from '../systems/GameStateMachine.js';
+import { getEffectsBudget } from '../systems/PerformanceProfile.js';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -44,7 +45,14 @@ export class MenuScene extends Phaser.Scene {
     audio?.startMenuMusic();
     this._showMenuOverlay(saveManager, pm, am, dcm);
 
-    this.cameras.main.fadeIn(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.tweens.killAll();
+      this.time.removeAllEvents();
+      this._fireflies = [];
+      this._bgImage = null;
+    });
+
+    this.cameras.main.fadeIn(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
   }
 
   _showMenuOverlay(saveManager, pm, am, dcm) {
@@ -111,7 +119,7 @@ export class MenuScene extends Phaser.Scene {
       document.body.dataset.level = String(levelNumber);
     }
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.GAME, { levelNumber });
     });
@@ -128,7 +136,7 @@ export class MenuScene extends Phaser.Scene {
       document.body.dataset.level = 'daily';
     }
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.GAME, { dailyChallenge: true });
     });
@@ -144,16 +152,18 @@ export class MenuScene extends Phaser.Scene {
       document.body.dataset.state = 'map';
     }
 
-    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 7, 23, 19);
+    this.cameras.main.fadeOut(GAME_CONFIG.animation.sceneFadeMs, 36, 18, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(SCENE_KEYS.MAP);
     });
   }
 
   _handleSettingChange(key) {
-    if (key === 'reducedMotion') {
+    if (key === 'reducedMotion' || key === 'performanceMode') {
       const saveManager = this.registry.get('saveManager');
       this._reducedMotion = Boolean(saveManager?.getSettings().reducedMotion);
+      for (const mote of this._fireflies) mote.sprite.destroy();
+      this._spawnFireflies();
     } else if (key === 'music') {
       this.registry.get('audioManager')?.syncMusicSetting();
     }
@@ -161,36 +171,44 @@ export class MenuScene extends Phaser.Scene {
 
   _buildAtmosphere() {
     const { width, height } = this.scale;
+    const bgKey = this.textures.exists(ASSET_KEYS.MENU_BACKDROP)
+      ? ASSET_KEYS.MENU_BACKDROP
+      : this.textures.exists(ASSET_KEYS.VALLEY_PORTRAIT)
+      ? ASSET_KEYS.VALLEY_PORTRAIT
+      : null;
 
-    if (this.textures.exists(ASSET_KEYS.VALLEY_PORTRAIT)) {
-      const bg = this.add.image(width / 2, height / 2, ASSET_KEYS.VALLEY_PORTRAIT);
+    if (bgKey) {
+      const bg = this.add.image(width / 2, height / 2, bgKey);
       const coverScale = Math.max(width / bg.width, height / bg.height);
       bg.setScale(coverScale * 1.03);
       this._bgImage = bg;
     } else {
       const fallback = this.add.graphics();
-      fallback.fillGradientStyle(0x16443a, 0x16443a, 0x091d18, 0x091d18, 1);
+      fallback.fillGradientStyle(0xf07124, 0xf5b82e, 0x3d2214, 0x241208, 1);
       fallback.fillRect(0, 0, width, height);
     }
 
+    // Warm sunset scrims for bold title & button legibility
     const scrim = this.add.graphics();
-    scrim.fillGradientStyle(0x061511, 0x061511, 0x061511, 0x061511, 0.72, 0.72, 0, 0);
+    scrim.fillGradientStyle(0x2e1508, 0x2e1508, 0x2e1508, 0x2e1508, 0.68, 0.68, 0, 0);
     scrim.fillRect(0, 0, width, 310);
-    scrim.fillGradientStyle(0x061511, 0x061511, 0x061511, 0x061511, 0, 0, 0.88, 0.88);
-    scrim.fillRect(0, height - 340, width, 340);
+    scrim.fillGradientStyle(0x241208, 0x241208, 0x241208, 0x241208, 0, 0, 0.86, 0.86);
+    scrim.fillRect(0, height - 350, width, 350);
   }
 
   _spawnFireflies() {
     const { width, height } = this.scale;
+    const budget = getEffectsBudget(this.registry.get('saveManager')?.getSettings());
     this._fireflies = [];
 
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < budget.ambientMenuCount; i += 1) {
       const x = Phaser.Math.Between(36, width - 36);
       const y = Phaser.Math.Between(120, height - 110);
       const sprite = this.add.image(x, y, ASSET_KEYS.PARTICLE_GLOW);
-      const scale = Phaser.Math.FloatBetween(0.28, 0.68);
+      const scale = Phaser.Math.FloatBetween(0.28, 0.64);
       sprite.setScale(scale);
-      sprite.setAlpha(Phaser.Math.FloatBetween(0.22, 0.72));
+      sprite.setTint(i % 3 === 0 ? 0xffa64d : 0xffe07a);
+      sprite.setAlpha(Phaser.Math.FloatBetween(0.22, 0.68));
       sprite.setBlendMode(Phaser.BlendModes.ADD);
 
       this._fireflies.push({
@@ -199,8 +217,8 @@ export class MenuScene extends Phaser.Scene {
         baseY: y,
         phase: Math.random() * Math.PI * 2,
         speed: Phaser.Math.FloatBetween(0.55, 1.35),
-        driftX: Phaser.Math.FloatBetween(10, 26),
-        driftY: Phaser.Math.FloatBetween(14, 34),
+        driftX: Phaser.Math.FloatBetween(10, 24),
+        driftY: Phaser.Math.FloatBetween(14, 30),
       });
     }
   }
@@ -218,7 +236,7 @@ export class MenuScene extends Phaser.Scene {
       const wave = t * mote.speed + mote.phase;
       mote.sprite.x = mote.baseX + Math.sin(wave * 0.7) * mote.driftX * motionFactor;
       mote.sprite.y = mote.baseY + Math.cos(wave * 0.5) * mote.driftY * motionFactor;
-      mote.sprite.alpha = 0.25 + (Math.sin(wave * 1.4) * 0.5 + 0.5) * 0.5;
+      mote.sprite.alpha = 0.25 + (Math.sin(wave * 1.4) * 0.5 + 0.5) * 0.45;
     }
   }
 }

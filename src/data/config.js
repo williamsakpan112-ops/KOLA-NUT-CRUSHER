@@ -4,11 +4,14 @@
  * and visual palette tokens live here so balancing stays data-driven.
  */
 
+import { THEME_META, THEME_PALETTE, THEME_TILES } from './theme.js';
+
 export const GAME_CONFIG = Object.freeze({
-  title: 'Crystal Frontier',
+  title: THEME_META.title,
   version: '0.1.0',
   saveKey: 'crystalFrontierSave',
-  saveVersion: 1,
+  saveCorruptBackupKey: 'crystalFrontierSave_corrupt_backup',
+  saveVersion: 2,
   logicalWidth: 540,
   logicalHeight: 960,
   board: Object.freeze({
@@ -39,6 +42,7 @@ export const SCENE_KEYS = Object.freeze({
 });
 
 export const ASSET_KEYS = Object.freeze({
+  MENU_BACKDROP: 'lagos_market_menu_backdrop',
   VALLEY_PORTRAIT: 'emerald_valley_portrait',
   MOUNTAINS_PORTRAIT: 'crystal_mountains_portrait',
   RUINS_PORTRAIT: 'forgotten_ruins_portrait',
@@ -61,78 +65,37 @@ export const ASSET_KEYS = Object.freeze({
 });
 
 export const PALETTE = Object.freeze({
-  deepPine: '#0b221d',
-  pineShadow: '#071713',
-  emeraldPanel: '#143b32',
-  emeraldBorder: '#2a6254',
-  riverTeal: '#2dd4bf',
-  sunstoneGold: '#e8b856',
-  sunstoneDeep: '#b98324',
-  ivory: '#f3f7f4',
-  mistText: '#b8d1c9',
+  deepPine: THEME_PALETTE.warmEarth,
+  pineShadow: THEME_PALETTE.earthShadow,
+  emeraldPanel: THEME_PALETTE.nigerianGreenDeep,
+  emeraldBorder: THEME_PALETTE.nigerianGreen,
+  riverTeal: THEME_PALETTE.nigerianGreen,
+  sunstoneGold: THEME_PALETTE.gold,
+  sunstoneDeep: THEME_PALETTE.goldDeep,
+  ivory: THEME_PALETTE.ivory,
+  mistText: THEME_PALETTE.mistText,
 });
 
 /**
- * Six initial crystal types from GDD Part 3.1.
- * Every crystal pairs a distinctive color with a unique outer shape
- * and interior carved symbol for strong readability and accessibility.
+ * Six sacred feast ingredient tiles (internal IDs preserved unchanged).
+ * Every tile pairs a distinctive color with a unique outer silhouette and
+ * bold outline for strong readability and colorblind accessibility.
  */
-export const CRYSTAL_TYPES = Object.freeze([
-  Object.freeze({
-    id: 'ruby',
-    name: 'Ruby Crystal',
-    hex: '#e0414f',
-    lightHex: '#ff8a95',
-    darkHex: '#7d1522',
-    shape: 'diamond',
-    symbol: 'flame',
-  }),
-  Object.freeze({
-    id: 'sapphire',
-    name: 'Sapphire Crystal',
-    hex: '#2e78e8',
-    lightHex: '#8bc0ff',
-    darkHex: '#133a7a',
-    shape: 'teardrop',
-    symbol: 'wave',
-  }),
-  Object.freeze({
-    id: 'emerald',
-    name: 'Emerald Crystal',
-    hex: '#28b86b',
-    lightHex: '#86efb3',
-    darkHex: '#0d542f',
-    shape: 'hexagon',
-    symbol: 'leaf',
-  }),
-  Object.freeze({
-    id: 'sunstone',
-    name: 'Sunstone',
-    hex: '#efb92e',
-    lightHex: '#ffe68c',
-    darkHex: '#875c08',
-    shape: 'octagon',
-    symbol: 'sun',
-  }),
-  Object.freeze({
-    id: 'amethyst',
-    name: 'Amethyst Crystal',
-    hex: '#9a52e0',
-    lightHex: '#d5a8ff',
-    darkHex: '#481b78',
-    shape: 'triangle',
-    symbol: 'crescent',
-  }),
-  Object.freeze({
-    id: 'azure',
-    name: 'Azure Crystal',
-    hex: '#22c2d9',
-    lightHex: '#92f0fc',
-    darkHex: '#0c5c69',
-    shape: 'star',
-    symbol: 'spark',
-  }),
-]);
+export const CRYSTAL_TYPES = Object.freeze(
+  ['ruby', 'sapphire', 'emerald', 'sunstone', 'amethyst', 'azure'].map((id) => {
+    const t = THEME_TILES[id];
+    return Object.freeze({
+      id: t.id,
+      name: t.name,
+      hex: t.hex,
+      lightHex: t.lightHex,
+      darkHex: t.darkHex,
+      rimHex: t.rimHex,
+      shape: t.shape,
+      symbol: t.symbol,
+    });
+  })
+);
 
 export const CRYSTAL_TYPE_MAP = Object.freeze(
   CRYSTAL_TYPES.reduce((acc, crystal) => {

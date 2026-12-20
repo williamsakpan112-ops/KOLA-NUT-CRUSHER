@@ -7,19 +7,20 @@
 
 import { CRYSTAL_TYPES } from '../data/config.js';
 import { REWARD_RULES } from '../data/rewards.js';
+import { THEME_TILES } from '../data/theme.js';
 import { WORLDS } from '../data/worlds.js';
 import { OBJECTIVE_TYPES } from './ObjectiveManager.js';
 import { OBSTACLE_TYPES } from './ObstacleManager.js';
 import { SeededRandom } from './SeededRandom.js';
 
 const DAILY_TITLES = Object.freeze([
-  'Aurora Harvest',
-  'Emerald Rush',
-  'Sunstone Gauntlet',
-  'Frost Vault',
-  'Tidal Relic',
-  'Starlight Surge',
-  'Rune Awakening',
+  'Jollof Rush',
+  'Palm Grove Harvest',
+  'Market Bell Special',
+  'Kola Welcome',
+  'Zobo Sunset',
+  'Suya Night',
+  'Puff Puff Feast',
 ]);
 
 function dateToKey(date = new Date()) {
@@ -137,7 +138,7 @@ export class DailyChallengeManager {
       totalCompleted: this.data.daily.totalCompleted ?? 0,
       tutorial: {
         enabled: true,
-        message: `${title}: clear blight, ice, and ${primaryType} crystals.`,
+        message: `${title}: clear ash tiles, clay pots, and ${THEME_TILES[primaryType]?.pluralName ?? primaryType}.`,
       },
     };
   }

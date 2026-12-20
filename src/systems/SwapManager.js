@@ -89,6 +89,46 @@ export class SwapManager {
 
     // Perform temporary swap
     this.swapCells(grid, a, b);
+
+    const aIsPrism = crystalA.specialType === 'prism';
+    const bIsPrism = crystalB.specialType === 'prism';
+    const bothSpecial = Boolean(crystalA.specialType && crystalB.specialType);
+    const prismSwap =
+      (aIsPrism && !crystalB.isSpirit) || (bIsPrism && !crystalA.isSpirit);
+
+    if (bothSpecial || prismSwap) {
+      let comboType = 'special_combo';
+      if (aIsPrism && bIsPrism) {
+        comboType = 'prism_prism';
+      } else if (aIsPrism || bIsPrism) {
+        const other = aIsPrism ? crystalB : crystalA;
+        comboType = other.specialType ? `prism_${other.specialType}` : 'prism_color';
+      } else {
+        const pair = [crystalA.specialType, crystalB.specialType].sort().join('+');
+        if (pair === 'beam_h+beam_h' || pair === 'beam_h+beam_v' || pair === 'beam_v+beam_v') {
+          comboType = 'beam_beam';
+        } else if (pair === 'nova+nova') {
+          comboType = 'nova_nova';
+        } else {
+          comboType = 'beam_nova';
+        }
+      }
+
+      return {
+        valid: true,
+        reason: 'special_combo',
+        comboType,
+        movesConsumed: 1,
+        a,
+        b,
+        specialA: crystalA.specialType ?? null,
+        specialB: crystalB.specialType ?? null,
+        typeA: crystalA.type ?? null,
+        typeB: crystalB.type ?? null,
+        matches: null,
+      };
+    }
+
     const matches = this._findMatches(grid);
 
     if (!matches || matches.matchedCells.length === 0) {

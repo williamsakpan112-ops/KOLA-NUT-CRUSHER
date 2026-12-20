@@ -1,25 +1,33 @@
 /**
- * Crystal Frontier — Complete Accessible DOM Overlay Manager
+ * Kola Nut Crush — Complete Accessible DOM Overlay Manager
  * Renders all game UI screens and reward/engagement hubs cleanly over the
  * Phaser canvas without backdrop-blur overhead:
- *   1. Main Menu (Coins, Fragments, Stars, equipped Keeper Crest, Sanctuary shelf)
- *   2. World-Selection Overlay (5 Kingdoms + Restoration + Milestones)
- *   3. Level-Selection Modal (per-world 2x2 illustrated stage grid)
+ *   1. Main Menu (Cowrie Shells, Kola Fragments, Kola-Leaf Stars, Keeper Emblem, Market Shelf)
+ *   2. World-Selection Overlay (5 Nigerian Realms + Restoration + Milestones)
+ *   3. Level-Selection Modal (per-world 2x2 stage grid)
  *   4. Gameplay HUD (Lvl, Moves, optional Timer, Score bar, live Objectives)
- *   5. Booster Controls Dock (Hammer, Swap, Pulse, +5 Moves, Shuffle)
+ *   5. Booster Controls Dock (Pestle, Calabash, Drum, Kola +5, Hand Fan)
  *   6. Pause Menu
  *   7. Victory Modal (full breakdown: completion, stars, 3-star mastery, fragments, milestones)
- *   8. Defeat Modal (objective recap + +5 Moves booster rescue option)
+ *   8. Defeat Modal (objective recap + Kola +5 booster rescue option)
  *   9. Settings Modal (Sound, Music, Reduced Motion, 2-step Reset Progress)
  *  10. Rewards Hub Modal (Quests / Weekly Event / Restoration Milestones / Style / Decor / Awards)
- *  11. Daily Challenge Modal (seeded puzzle, fragments, booster, zero-punishment pace note)
+ *  11. Daily Market Challenge Modal (seeded puzzle, fragments, booster, zero-punishment pace note)
  */
 
 import { CRYSTAL_TYPE_MAP } from '../data/config.js';
 import {
+  THEME_BOOSTERS,
+  THEME_META,
+  THEME_OBSTACLES,
+  THEME_TILES,
+} from '../data/theme.js';
+import {
+  COWRIE_ICON,
   FRAGMENT_ICON,
   renderCosmeticEmblemSvg,
   renderDecorSvg,
+  renderKolaLeafStarSvg,
 } from './rewardIcons.js';
 
 const ICONS = {
@@ -32,37 +40,38 @@ const ICONS = {
   next: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`,
   pause: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>`,
   hint: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1.2 1.3 1.4 2.3h5.2c.2-1 .7-1.8 1.4-2.3A7 7 0 0 0 12 2z"></path></svg>`,
-  shuffle: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"></path><polyline points="21 3 21 9 15 9"></polyline></svg>`,
-  star: `<svg viewBox="0 0 20 20" width="14" height="14" fill="#fcd34d" aria-hidden="true"><path d="M10 1.8l2.5 5.1 5.6.8-4.1 4 .9 5.6L10 14.6l-4.9 2.7.9-5.6-4.1-4 5.6-.8L10 1.8z"/></svg>`,
-  coin: `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#eab308" stroke="#fef08a" stroke-width="1.6"/><circle cx="10" cy="10" r="4.5" fill="none" stroke="#a16207" stroke-width="1.3"/></svg>`,
+  restart: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"></path><polyline points="21 3 21 9 15 9"></polyline></svg>`,
+  shuffle: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4.2 0 7.5 3.1 7.5 7.2 0 3.7-2.9 6.3-7.5 6.3S4.5 13.9 4.5 10.2C4.5 6.1 7.8 3 12 3z" fill="rgba(245,184,46,0.28)"/><path d="M12 3v19M8.2 5.4l3.8 6.4 3.8-6.4M6.8 9.2l5.2 4.3 5.2-4.3"/></svg>`,
+  star: renderKolaLeafStarSvg(15, true),
+  coin: COWRIE_ICON,
   fragment: FRAGMENT_ICON,
   lock: `<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"></rect><path d="M7 9V6.5a3 3 0 0 1 6 0V9"></path></svg>`,
   trophy: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>`,
   calendar: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
   gift: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>`,
   grid: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>`,
-  hammer: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-3 3-6-6 3-3z"></path><path d="M11 7L4 14l3 3 7-7"></path><line x1="3" y1="21" x2="8" y2="16"></line></svg>`,
-  swap: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>`,
-  pulse: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><circle cx="12" cy="12" r="4"></circle></svg>`,
-  extraMove: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>`,
+  hammer: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5l3 3-9.5 11.5a2 2 0 0 1-2.8.2l-.4-.4a2 2 0 0 1 .2-2.8z" fill="rgba(245,184,46,0.28)"/><path d="M6 19h12l-1.5 3h-9z" fill="rgba(255,224,122,0.45)"/></svg>`,
+  swap: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13h14c-.6 4-3.4 7-7 7s-6.4-3-7-7z" fill="rgba(245,184,46,0.32)"/><polyline points="16 3 19 6 16 9"></polyline><path d="M7 6h12"></path><polyline points="8 11 5 8 8 5"></polyline></svg>`,
+  pulse: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="6" ry="2.5" fill="rgba(245,184,46,0.32)"/><ellipse cx="12" cy="18.5" rx="6" ry="2.5" fill="rgba(245,184,46,0.28)"/><path d="M6 6c2 4 2 8 0 12M18 6c-2 4-2 8 0 12M9.5 7v10M14.5 7v10"/></svg>`,
+  extraMove: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="7.5" ry="9" fill="rgba(168,29,44,0.65)"/><path d="M12 3v18M12 12l4.5 3M12 12l-4.5 3"/><circle cx="18" cy="6" r="3" fill="#f5b82e" stroke="none"/></svg>`,
   flame: `<svg viewBox="0 0 24 24" width="15" height="15" fill="#fb923c" aria-hidden="true"><path d="M12 2c.6 3.5-1.5 5.2-1.5 7.5 0 1.4 1 2.5 2.4 2.5 1.8 0 2.6-1.8 2.1-3.9 2.6 2 4 4.8 4 7.7C19 19.6 15.9 22 12 22s-7-2.4-7-6.6c0-4.4 3.4-7.9 7-13.4z"/></svg>`,
-  crest: `<svg class="title-crest" viewBox="0 0 72 72" width="60" height="60" aria-hidden="true"><polygon points="36,4 62,34 36,68 10,34" fill="#17594b" stroke="#e8b856" stroke-width="2.5"/><polygon points="36,14 50,34 36,52 22,34" fill="#2dd4bf" opacity="0.88"/><polygon points="36,14 50,34 36,34" fill="#a7f3d0" opacity="0.65"/><circle cx="36" cy="34" r="4" fill="#fff7db"/></svg>`,
+  crest: `<svg class="title-crest" viewBox="0 0 72 72" width="60" height="60" aria-hidden="true"><circle cx="36" cy="36" r="31" fill="#006b3f" stroke="#f5b82e" stroke-width="3"/><path d="M14 26h44M14 46h44" stroke="#fffdf7" stroke-width="3" opacity="0.88"/><ellipse cx="36" cy="36" rx="14" ry="17" fill="#8c2329" stroke="#ffe07a" stroke-width="2.2"/><ellipse cx="31" cy="30" rx="4.5" ry="6.5" fill="#d96b6d" opacity="0.65"/><path d="M36 19v34M36 37l9 6M36 37l-9 6" stroke="#3e0b10" stroke-width="2.2" stroke-linecap="round"/></svg>`,
 };
 
 const BOOSTER_LABELS = {
-  hammer: 'Hammer',
-  crystalSwap: 'Swap',
-  energyPulse: 'Pulse',
-  extraMove: '+5 Moves',
-  shuffle: 'Shuffle',
+  hammer: THEME_BOOSTERS.hammer.name,
+  crystalSwap: THEME_BOOSTERS.crystalSwap.name,
+  energyPulse: THEME_BOOSTERS.energyPulse.name,
+  extraMove: THEME_BOOSTERS.extraMove.name,
+  shuffle: THEME_BOOSTERS.shuffle.name,
 };
 
 const BOOSTER_META = Object.freeze([
-  { id: 'hammer', label: 'Hammer', icon: ICONS.hammer, tip: 'Smash any tile or obstacle' },
-  { id: 'crystalSwap', label: 'Swap', icon: ICONS.swap, tip: 'Swap two adjacent crystals' },
-  { id: 'energyPulse', label: 'Pulse', icon: ICONS.pulse, tip: 'Clear row & column cross' },
-  { id: 'extraMove', label: '+5', icon: ICONS.extraMove, tip: 'Add 5 extra moves' },
-  { id: 'shuffle', label: 'Shuffle', icon: ICONS.shuffle, tip: 'Shuffle board crystals' },
+  { id: 'hammer', label: THEME_BOOSTERS.hammer.name, icon: ICONS.hammer, tip: THEME_BOOSTERS.hammer.title },
+  { id: 'crystalSwap', label: THEME_BOOSTERS.crystalSwap.name, icon: ICONS.swap, tip: THEME_BOOSTERS.crystalSwap.title },
+  { id: 'energyPulse', label: THEME_BOOSTERS.energyPulse.name, icon: ICONS.pulse, tip: THEME_BOOSTERS.energyPulse.title },
+  { id: 'extraMove', label: THEME_BOOSTERS.extraMove.name, icon: ICONS.extraMove, tip: THEME_BOOSTERS.extraMove.title },
+  { id: 'shuffle', label: THEME_BOOSTERS.shuffle.name, icon: ICONS.shuffle, tip: THEME_BOOSTERS.shuffle.title },
 ]);
 
 function formatTimer(seconds) {
@@ -77,21 +86,14 @@ function renderStarsRow(earnedCount, maxCount = 3, size = 26) {
   let html = '';
   for (let i = 0; i < maxCount; i += 1) {
     const filled = i < earnedCount;
-    html += `
-      <svg class="star-pip ${filled ? 'is-filled' : ''}" style="--star-idx:${i}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">
-        <path d="M12 2.2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.2z"
-          fill="${filled ? '#fcd34d' : 'rgba(12, 34, 29, 0.85)'}"
-          stroke="${filled ? '#fef08a' : 'rgba(148, 163, 184, 0.45)'}"
-          stroke-width="1.5"/>
-      </svg>
-    `;
+    html += `<span class="star-pip ${filled ? 'is-filled' : ''}" style="--star-idx:${i}">${renderKolaLeafStarSvg(size, filled)}</span>`;
   }
   return `<div class="star-row" aria-label="${earnedCount} of ${maxCount} stars">${html}</div>`;
 }
 
 function renderObjectiveIcon(obj) {
   if (obj.type === 'collection') {
-    const color = CRYSTAL_TYPE_MAP[obj.crystalType]?.hex ?? '#e8b856';
+    const color = THEME_TILES[obj.crystalType]?.hex ?? CRYSTAL_TYPE_MAP[obj.crystalType]?.hex ?? '#f5b82e';
     return `<span class="obj-swatch" style="background:${color}" aria-hidden="true"></span>`;
   }
   if (obj.type === 'clear_corrupted') {
@@ -110,7 +112,7 @@ function renderObjectiveIcon(obj) {
     return `<span class="obj-swatch ${cls}" aria-hidden="true"></span>`;
   }
   return `
-    <svg class="obj-star" viewBox="0 0 16 16" width="13" height="13" fill="#e8b856" aria-hidden="true">
+    <svg class="obj-star" viewBox="0 0 16 16" width="13" height="13" fill="#f5b82e" aria-hidden="true">
       <path d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7L8 1.2z"/>
     </svg>
   `;
@@ -129,12 +131,17 @@ function renderObjectiveChipHtml(obj) {
 
 function describeObjective(obj) {
   if (obj.type === 'collection') {
+    const themed = THEME_TILES[obj.crystalType];
+    if (themed) return `Collect ${obj.target} ${themed.pluralName}`;
     const name = CRYSTAL_TYPE_MAP[obj.crystalType]?.name ?? obj.crystalType;
-    return `Collect ${obj.target} ${name.replace(' Crystal', '')}`;
+    return `Collect ${obj.target} ${name}`;
   }
-  if (obj.type === 'clear_corrupted') return `Clear ${obj.target} Corrupted Tiles`;
-  if (obj.type === 'rescue_spirits') return `Rescue ${obj.target} Spirits`;
-  if (obj.type === 'clear_obstacle') return `Break ${obj.target} ${obj.obstacleType}`;
+  if (obj.type === 'clear_corrupted') return `Clear ${obj.target} ${THEME_OBSTACLES.corrupted.plural}`;
+  if (obj.type === 'rescue_spirits') return `Guide ${obj.target} ${THEME_OBSTACLES.spirit.plural}`;
+  if (obj.type === 'clear_obstacle') {
+    const themedObs = THEME_OBSTACLES[obj.obstacleType];
+    return `Clear ${obj.target} ${themedObs ? themedObs.plural : obj.obstacleType}`;
+  }
   return `Reach ${obj.target} Score`;
 }
 
@@ -222,7 +229,7 @@ export class OverlayManager {
 
   showMenu({
     continueLevel = 1,
-    continueWorldName = 'Emerald Valley',
+    continueWorldName = 'Eastern Village',
     totalStars = 0,
     totalCoins = 0,
     totalFragments = 0,
@@ -321,10 +328,13 @@ export class OverlayManager {
     onBackMenu,
     onModalToggle,
     onSettingChange,
+    preserveModal = false,
   }) {
     this._activeView = 'map';
-    this._activeModal = null;
-    this._confirmReset = false;
+    if (!preserveModal) {
+      this._activeModal = null;
+      this._confirmReset = false;
+    }
     this._resultState = null;
     this._mapState = {
       worldProgress,
@@ -366,7 +376,7 @@ export class OverlayManager {
 
   showHud({
     worldId = 1,
-    worldName = 'Emerald Valley',
+    worldName = 'Eastern Village',
     worldLevels = [],
     isDaily = false,
     levelNumber,
@@ -630,7 +640,13 @@ export class OverlayManager {
 
   _toggleSetting(key) {
     const current = this._saveManager.getSettings();
-    const updated = this._saveManager.updateSettings({ [key]: !current[key] });
+    let nextValue;
+    if (key === 'performanceMode') {
+      nextValue = current.performanceMode === 'low' ? 'balanced' : 'low';
+    } else {
+      nextValue = !current[key];
+    }
+    const updated = this._saveManager.updateSettings({ [key]: nextValue });
 
     if (key === 'reducedMotion' && typeof document !== 'undefined') {
       document.body.classList.toggle('reduced-motion', Boolean(updated.reducedMotion));
@@ -645,9 +661,9 @@ export class OverlayManager {
   _renderWalletStrip(totalStars, totalCoins, totalFragments) {
     return `
       <div class="map-counters" aria-label="Player wallet">
-        <span class="map-counter" title="Total stars earned">${ICONS.star}<span data-wallet="stars">${totalStars}</span></span>
-        <span class="map-counter" title="Crystal coins">${ICONS.coin}<span data-wallet="coins">${totalCoins}</span></span>
-        <span class="map-counter" title="Crystal fragments">${ICONS.fragment}<span data-wallet="fragments">${totalFragments}</span></span>
+        <span class="map-counter" title="Kola-leaf stars earned">${ICONS.star}<span data-wallet="stars">${totalStars}</span></span>
+        <span class="map-counter" title="Cowrie Shells">${ICONS.coin}<span data-wallet="coins">${totalCoins}</span></span>
+        <span class="map-counter" title="Kola Fragments">${ICONS.fragment}<span data-wallet="fragments">${totalFragments}</span></span>
       </div>
     `;
   }
@@ -656,10 +672,26 @@ export class OverlayManager {
     const settings = this._saveManager.getSettings();
     const sfxPct = Math.round((settings.soundVolume ?? 0.85) * 100);
     const musicPct = Math.round((settings.musicVolume ?? 0.65) * 100);
+    const isLowFx = settings.performanceMode === 'low';
+    const info = this._saveManager.getStorageInfo?.() ?? {
+      backend: 'localStorage',
+      version: 2,
+      usageBytes: 0,
+      recoveredFromCorruption: false,
+      lastError: null,
+    };
+    const kb = Math.max(0.1, info.usageBytes / 1024).toFixed(1);
+    const noticeHtml = info.recoveredFromCorruption
+      ? `<p class="setting-save-note is-warn" role="status">Your previous save could not be read and was safely reset. A backup copy was kept locally.</p>`
+      : info.lastError === 'QUOTA_EXCEEDED'
+      ? `<p class="setting-save-note is-warn" role="status">Browser storage is full. Export a backup to keep your progress safe.</p>`
+      : '';
+
     return `
       <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="modal-card">
           <h2 id="settings-title" class="modal-title">Settings</h2>
+          ${noticeHtml}
           <div class="settings-list">
             <div class="setting-audio-group">
               <button type="button" class="setting-row" data-setting="sound" aria-pressed="${settings.sound}">
@@ -705,6 +737,21 @@ export class OverlayManager {
               <span>Reduced Motion</span>
               <span class="setting-value">${settings.reducedMotion ? 'On' : 'Off'}</span>
             </button>
+            <button type="button" class="setting-row" data-setting="performanceMode" aria-pressed="${isLowFx}">
+              <span>Graphics Quality</span>
+              <span class="setting-value">${isLowFx ? 'Low (Battery)' : 'Balanced'}</span>
+            </button>
+            <div class="setting-save-group">
+              <div class="setting-save-meta">
+                <span>Local Save · v${info.version}</span>
+                <span>${kb} KB on device</span>
+              </div>
+              <div class="setting-save-actions">
+                <button type="button" class="setting-mini-btn" data-action="export-save">Export Backup</button>
+                <button type="button" class="setting-mini-btn" data-action="import-save">Import Backup</button>
+                <input type="file" accept=".json,application/json" data-role="import-save-input" hidden />
+              </div>
+            </div>
             <button type="button" class="setting-row is-danger ${this._confirmReset ? 'is-armed' : ''}" data-action="reset-progress">
               <span>${this._confirmReset ? 'Confirm Reset Progress?' : 'Reset Progress'}</span>
               <span class="setting-value">${this._confirmReset ? 'Tap Again' : 'Clear'}</span>
@@ -798,20 +845,20 @@ export class OverlayManager {
       ? `
         <div class="hub-section">
           <div class="hub-section-head">
-            <span class="hub-section-title">Daily Challenge</span>
+            <span class="hub-section-title">Daily Market Challenge</span>
             <span class="hub-meta">${daily.dateKey}</span>
           </div>
           <div class="hub-card">
             <div class="hub-card-row">
               <div>
                 <div class="hub-item-title">${daily.title}</div>
-                <div class="hub-item-sub">${daily.worldName} · +${daily.rewardCoins} coins · +${daily.rewardFragments} fragments</div>
+                <div class="hub-item-sub">${daily.worldName} · +${daily.rewardCoins} cowries · +${daily.rewardFragments} fragments</div>
               </div>
               <button type="button" class="ach-claim-btn" data-action="play-daily">
                 ${daily.completedToday ? 'Replay' : 'Play'}
               </button>
             </div>
-            <div class="hub-calm-note">Optional puzzle · ${daily.totalCompleted ?? 0} completed · take breaks anytime.</div>
+            <div class="hub-calm-note">Optional puzzle · ${daily.totalCompleted ?? 0} completed · no rush, play anytime!</div>
           </div>
         </div>
       `
@@ -924,7 +971,7 @@ export class OverlayManager {
       .join('');
 
     return `
-      <p class="hub-calm-note hub-top-note">Cosmetics are purely decorative and earned through play.</p>
+      <p class="hub-calm-note hub-top-note">Keepsakes are purely decorative and earned with Cowrie Shells & Kola Fragments.</p>
       <div class="collect-grid">${cards}</div>
     `;
   }
@@ -952,7 +999,7 @@ export class OverlayManager {
       .join('');
 
     return `
-      <p class="hub-calm-note hub-top-note">Toggle owned keepsakes to display them on your main Sanctuary shelf.</p>
+      <p class="hub-calm-note hub-top-note">Toggle owned keepsakes to display them on your Lagos Market shelf.</p>
       <div class="collect-grid">${cards}</div>
     `;
   }
@@ -1041,11 +1088,11 @@ export class OverlayManager {
           <div class="daily-stats-row">
             <div class="daily-stat-box">
               <span class="daily-stat-val">${ICONS.coin} +${challenge.rewardCoins}</span>
-              <span class="daily-stat-lbl">Coins</span>
+              <span class="daily-stat-lbl">Cowries</span>
             </div>
             <div class="daily-stat-box">
               <span class="daily-stat-val">${ICONS.fragment} +${challenge.rewardFragments ?? 0}</span>
-              <span class="daily-stat-lbl">Fragments</span>
+              <span class="daily-stat-lbl">Kola Frags</span>
             </div>
             <div class="daily-stat-box">
               <span class="daily-stat-val">${challenge.completedToday ? 'Done' : 'Open'}</span>
@@ -1054,7 +1101,7 @@ export class OverlayManager {
           </div>
 
           <div class="daily-obj-list">${objsHtml}</div>
-          <p class="hub-calm-note daily-note">${challenge.note ?? 'Optional puzzle — missing a day never loses rewards.'}</p>
+          <p class="hub-calm-note daily-note">${challenge.note ?? 'Optional puzzle — missing a day never loses your cowries or progress.'}</p>
 
           <div class="modal-actions">
             <button type="button" class="btn-primary" data-action="play-daily">
@@ -1145,15 +1192,15 @@ export class OverlayManager {
         : '';
 
     this._root.innerHTML = `
-      <section class="menu-layer" aria-label="Crystal Frontier main menu">
+      <section class="menu-layer" aria-label="Kola Nut Crush main menu">
         <div class="menu-topbar">
           ${this._renderWalletStrip(totalStars, totalCoins, totalFragments)}
         </div>
 
         <div class="menu-header">
           ${crestHtml}
-          <h1 class="game-title">Crystal Frontier</h1>
-          <p class="game-subtitle">Five Kingdoms · Puzzle Adventure</p>
+          <h1 class="game-title">${THEME_META.title}</h1>
+          <p class="game-subtitle">${THEME_META.tagline}</p>
         </div>
 
         <div class="menu-footer">
@@ -1289,12 +1336,12 @@ export class OverlayManager {
         : '';
 
     this._root.innerHTML = `
-      <section class="map-layer" aria-label="Crystal Frontier World Map">
+      <section class="map-layer" aria-label="Kola Nut Crush World Map">
         <header class="map-topbar">
           <button type="button" class="icon-btn" data-action="map-back" aria-label="Return to menu" title="Main Menu">${ICONS.back}</button>
           ${this._renderWalletStrip(totalStars, totalCoins, totalFragments)}
           <div class="hud-controls">
-            <button type="button" class="icon-btn" data-action="open-daily" aria-label="Daily Challenge" title="Daily Challenge">${ICONS.calendar}</button>
+            <button type="button" class="icon-btn" data-action="open-daily" aria-label="Daily Market Challenge" title="Daily Challenge">${ICONS.calendar}</button>
             <button type="button" class="icon-btn has-badge" data-action="open-rewards" aria-label="Rewards and Style" title="Rewards & Style">
               ${ICONS.gift}
               ${claimableCount > 0 ? `<span class="icon-dot" aria-hidden="true"></span>` : ''}
@@ -1319,7 +1366,7 @@ export class OverlayManager {
           <div class="map-world-title-wrap">
             <div class="map-world-name">${world.name}</div>
             <div class="map-world-sub" style="color:${world.palette.highlight}">
-              ${world.chapterLabel} · ${unlocked ? restorationLabel : 'Locked Kingdom'}
+              ${world.chapterLabel} · ${unlocked ? restorationLabel : 'Locked Region'}
             </div>
             <div class="map-dots" role="tablist" aria-label="Select world">${dotsHtml}</div>
           </div>
@@ -1454,15 +1501,13 @@ export class OverlayManager {
     let modalHtml = '';
     if (this._resultState) {
       const isVictory = this._resultState.status === 'victory';
-      const title = isVictory
-        ? this._resultState.isDaily
-          ? 'Daily Clear'
-          : 'Stage Clear'
-        : this._resultState.status === 'defeat_time'
-        ? 'Time Expired'
-        : 'Out of Moves';
-
       const rewards = this._resultState.rewards;
+      const title = isVictory
+        ? rewards?.starsEarned >= 3
+          ? THEME_META.victory.titlePerfect
+          : THEME_META.victory.titlePrimary
+        : THEME_META.defeat.title;
+
       const totalFragments =
         (rewards?.fragmentsEarned ?? 0) + (this._resultState.fragmentsFromPlay ?? 0);
 
@@ -1537,21 +1582,21 @@ export class OverlayManager {
         : `
           <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-title">
             <div class="modal-card modal-defeat">
-              <p class="story-chapter" style="color:#fca5a5">${isDaily ? 'Daily Challenge' : `${worldName} · Stage ${levelNumber}`}</p>
+              <p class="story-chapter" style="color:#fde68a">${isDaily ? 'Daily Market Challenge' : `${worldName} · Stage ${levelNumber}`}</p>
               <h2 id="result-title" class="modal-title">${title}</h2>
               <div class="defeat-progress-wrap">
                 <div class="restoration-header"><span>Score Progress</span><span>${defPct}%</span></div>
-                <div class="restoration-bar"><div class="restoration-fill" style="width:${defPct}%;background:#fb7185"></div></div>
+                <div class="restoration-bar"><div class="restoration-fill" style="width:${defPct}%;background:#f07124"></div></div>
               </div>
               ${remainingObjs ? `<div class="defeat-objs">${remainingObjs}</div>` : ''}
               <p class="modal-caption">Score ${this._resultState.score}/${this._resultState.targetScore}</p>
               <div class="modal-actions">
                 ${
                   this._resultState.extraMovesAvailable > 0 && this._resultState.status !== 'defeat_time'
-                    ? `<button type="button" class="btn-primary" data-action="rescue-moves">+5 Moves Booster (${this._resultState.extraMovesAvailable})</button>`
+                    ? `<button type="button" class="btn-primary" data-action="rescue-moves">Kola Nut +5 Moves (${this._resultState.extraMovesAvailable})</button>`
                     : ''
                 }
-                <button type="button" class="${this._resultState.extraMovesAvailable > 0 ? 'btn-secondary' : 'btn-primary'}" data-start="true" data-action="replay">Retry Stage</button>
+                <button type="button" class="${this._resultState.extraMovesAvailable > 0 && this._resultState.status !== 'defeat_time' ? 'btn-secondary' : 'btn-primary'}" data-start="true" data-action="replay">Try Again</button>
                 <button type="button" class="btn-secondary" data-action="world-map">World Map</button>
                 <button type="button" class="btn-secondary" data-action="menu">Main Menu</button>
               </div>
@@ -1612,7 +1657,7 @@ export class OverlayManager {
 
             <div class="hud-controls">
               <button type="button" class="icon-btn" tabindex="-1" data-action="hint" aria-label="Highlight valid move" title="Show hint (H)">${ICONS.hint}</button>
-              <button type="button" class="icon-btn" tabindex="-1" data-action="new-board" aria-label="Restart stage" title="Restart stage (R)">${ICONS.shuffle}</button>
+              <button type="button" class="icon-btn" tabindex="-1" data-action="new-board" aria-label="Restart stage" title="Restart stage (R)">${ICONS.restart}</button>
               <button type="button" class="icon-btn" tabindex="-1" data-action="mute" aria-label="${settings.sound ? 'Mute sound effects' : 'Unmute sound effects'}" title="Toggle sound (M)">${settings.sound ? ICONS.soundOn : ICONS.soundOff}</button>
               <button type="button" class="icon-btn" tabindex="-1" data-action="pause" aria-label="Pause game" title="Pause (Esc)">${ICONS.pause}</button>
             </div>
@@ -1712,6 +1757,53 @@ export class OverlayManager {
       });
     });
 
+    this._root.querySelector('[data-action="export-save"]')?.addEventListener('click', () => {
+      this._audioManager.playUiTap();
+      try {
+        const payload = this._saveManager.exportBackup();
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `kola-nut-crush-save-v${this._saveManager.data.version}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.showRewardToast('Save backup downloaded.');
+      } catch {
+        this.showRewardToast('Could not export save on this browser.');
+      }
+    });
+
+    const importInput = this._root.querySelector('[data-role="import-save-input"]');
+    this._root.querySelector('[data-action="import-save"]')?.addEventListener('click', () => {
+      this._audioManager.playUiTap();
+      importInput?.click();
+    });
+    importInput?.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const result = this._saveManager.importBackup(text);
+        if (!result.ok) {
+          this.showRewardToast(result.error || 'Invalid save backup.');
+          return;
+        }
+        this._audioManager.playRewardChime();
+        this._syncWalletCounters();
+        this._rerenderActive();
+        this.showRewardToast(
+          `Restored: ${result.summary.completedCount} stages · ${result.summary.stars} stars`
+        );
+      } catch {
+        this.showRewardToast('Could not read backup file.');
+      } finally {
+        importInput.value = '';
+      }
+    });
+
     this._root.querySelector('[data-action="reset-progress"]')?.addEventListener('click', () => {
       if (!this._confirmReset) {
         this._audioManager.playUiTap();
@@ -1760,7 +1852,7 @@ export class OverlayManager {
           this._syncWalletCounters();
           this._rerenderActive();
           this.showRewardToast(
-            `Award claimed: +${result.rewardCoins} coins${result.rewardFragments ? ` · +${result.rewardFragments} fragments` : ''}`
+            `Award claimed: +${result.rewardCoins} cowries${result.rewardFragments ? ` · +${result.rewardFragments} kola frags` : ''}`
           );
         }
       });
@@ -1774,7 +1866,7 @@ export class OverlayManager {
           this._syncWalletCounters();
           this._rerenderActive();
           this.showRewardToast(
-            `${result.tier.label} claimed: +${result.coinsEarned} coins · +${result.fragmentsEarned} fragments`
+            `${result.tier.label} claimed: +${result.coinsEarned} cowries · +${result.fragmentsEarned} kola frags`
           );
         }
       });
@@ -1789,7 +1881,7 @@ export class OverlayManager {
           this._syncWalletCounters();
           this._rerenderActive();
           this.showRewardToast(
-            `${result.milestone.label}: +${result.coinsEarned} coins · +${result.fragmentsEarned} fragments`
+            `${result.milestone.label}: +${result.coinsEarned} cowries · +${result.fragmentsEarned} kola frags`
           );
         }
       });
@@ -1826,7 +1918,7 @@ export class OverlayManager {
           this._audioManager.playWorldUnlock();
           this._syncWalletCounters();
           this._rerenderActive();
-          this.showRewardToast(`Added ${result.item.name} to your sanctuary`);
+          this.showRewardToast(`Added ${result.item.name} to your market shelf`);
         }
       });
     });

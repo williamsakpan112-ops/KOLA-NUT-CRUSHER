@@ -12,6 +12,7 @@
  */
 
 import { CRYSTAL_TYPE_MAP } from '../data/config.js';
+import { THEME_OBSTACLES, THEME_TILES } from '../data/theme.js';
 
 export const OBJECTIVE_TYPES = Object.freeze({
   COLLECTION: 'collection',
@@ -24,20 +25,25 @@ export const OBJECTIVE_TYPES = Object.freeze({
 function buildObjectiveLabel(def) {
   switch (def.type) {
     case OBJECTIVE_TYPES.COLLECTION: {
-      if (!def.crystalType || def.crystalType === 'any') return 'Crystals';
+      if (!def.crystalType || def.crystalType === 'any') return 'Feast Tiles';
+      const themed = THEME_TILES[def.crystalType];
+      if (themed) return themed.name;
       const meta = CRYSTAL_TYPE_MAP[def.crystalType];
       return meta ? meta.name.replace(' Crystal', '') : def.crystalType;
     }
     case OBJECTIVE_TYPES.CLEAR_CORRUPTED:
-      return 'Blight';
+      return THEME_OBSTACLES.corrupted.name;
     case OBJECTIVE_TYPES.RESCUE_SPIRITS:
-      return 'Spirits';
+      return 'Mbe Tortoises';
     case OBJECTIVE_TYPES.SCORE:
       return 'Score';
-    case OBJECTIVE_TYPES.CLEAR_OBSTACLE:
+    case OBJECTIVE_TYPES.CLEAR_OBSTACLE: {
+      const themed = def.obstacleType ? THEME_OBSTACLES[def.obstacleType] : null;
+      if (themed) return themed.name;
       return def.obstacleType
         ? def.obstacleType.charAt(0).toUpperCase() + def.obstacleType.slice(1)
         : 'Obstacles';
+    }
     default:
       return 'Goal';
   }

@@ -1,203 +1,440 @@
 /**
- * Crystal Frontier — Procedural High-DPI Texture Factory
- * Bakes crisp, distinctive gem silhouettes (each with its own shape + carved
- * rune symbol for accessibility), board tile recesses, soft ambient glow motes,
- * all 5 obstacle types (1-layer & 2-layer states), and the luminous forest spirit.
+ * Kola Nut Crush — Procedural High-DPI Texture Factory
+ * Bakes bold-outlined, colorblind-friendly Nigerian feast tiles (unique in
+ * both silhouette and color), warm carved wooden board cells, sunlit glow
+ * motes, all 5 Nigerian-themed obstacles (1-layer & 2-layer states), and
+ * the friendly Mbe the Tortoise rescue character.
  */
 
 import { ASSET_KEYS, CRYSTAL_TYPES } from '../data/config.js';
+import { getTileTheme } from '../data/theme.js';
 
-function drawPolygon(ctx, cx, cy, sides, radius, rotation = -Math.PI / 2) {
-  ctx.beginPath();
-  for (let i = 0; i < sides; i += 1) {
-    const angle = rotation + (i * Math.PI * 2) / sides;
-    const x = cx + Math.cos(angle) * radius;
-    const y = cy + Math.sin(angle) * radius;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-}
+function bakeKolaNutTile(ctx, tile, size) {
+  const cx = size / 2;
+  const cy = size / 2 + 2;
 
-function traceCrystalShape(ctx, shape, cx, cy, r) {
-  switch (shape) {
-    case 'diamond':
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r * 1.04);
-      ctx.lineTo(cx + r * 0.86, cy - r * 0.08);
-      ctx.lineTo(cx, cy + r * 1.02);
-      ctx.lineTo(cx - r * 0.86, cy - r * 0.08);
-      ctx.closePath();
-      break;
-    case 'teardrop':
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r * 1.04);
-      ctx.bezierCurveTo(cx + r * 0.56, cy - r * 0.42, cx + r * 0.94, cy + r * 0.2, cx + r * 0.72, cy + r * 0.64);
-      ctx.quadraticCurveTo(cx, cy + r * 1.12, cx - r * 0.72, cy + r * 0.64);
-      ctx.bezierCurveTo(cx - r * 0.94, cy + r * 0.2, cx - r * 0.56, cy - r * 0.42, cx, cy - r * 1.04);
-      ctx.closePath();
-      break;
-    case 'hexagon':
-      drawPolygon(ctx, cx, cy, 6, r * 0.96, -Math.PI / 2);
-      break;
-    case 'octagon':
-      drawPolygon(ctx, cx, cy, 8, r * 0.96, -Math.PI / 8);
-      break;
-    case 'triangle':
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r * 0.98);
-      ctx.lineTo(cx + r * 0.96, cy + r * 0.72);
-      ctx.lineTo(cx, cy + r * 0.96);
-      ctx.lineTo(cx - r * 0.96, cy + r * 0.72);
-      ctx.closePath();
-      break;
-    case 'star':
-      ctx.beginPath();
-      for (let i = 0; i < 8; i += 1) {
-        const angle = -Math.PI / 2 + (i * Math.PI) / 4;
-        const dist = i % 2 === 0 ? r * 1.02 : r * 0.58;
-        const x = cx + Math.cos(angle) * dist;
-        const y = cy + Math.sin(angle) * dist;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      break;
-    default:
-      drawPolygon(ctx, cx, cy, 6, r * 0.92);
-  }
-}
-
-function drawInnerSymbol(ctx, symbol, cx, cy, s) {
+  // Drop shadow
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = 2.6;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  switch (symbol) {
-    case 'flame':
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - s * 0.9);
-      ctx.quadraticCurveTo(cx + s * 0.65, cy - s * 0.05, cx, cy + s * 0.78);
-      ctx.quadraticCurveTo(cx - s * 0.65, cy - s * 0.05, cx, cy - s * 0.9);
-      ctx.fill();
-      ctx.stroke();
-      break;
-    case 'wave':
-      ctx.beginPath();
-      ctx.moveTo(cx - s * 0.7, cy + s * 0.12);
-      ctx.quadraticCurveTo(cx - s * 0.35, cy - s * 0.48, cx, cy + s * 0.12);
-      ctx.quadraticCurveTo(cx + s * 0.35, cy + s * 0.72, cx + s * 0.7, cy + s * 0.12);
-      ctx.stroke();
-      break;
-    case 'leaf':
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - s * 0.78);
-      ctx.quadraticCurveTo(cx + s * 0.72, cy - s * 0.15, cx, cy + s * 0.78);
-      ctx.quadraticCurveTo(cx - s * 0.72, cy - s * 0.15, cx, cy - s * 0.78);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - s * 0.42);
-      ctx.lineTo(cx, cy + s * 0.56);
-      ctx.stroke();
-      break;
-    case 'sun':
-      ctx.beginPath();
-      ctx.arc(cx, cy, s * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      for (let i = 0; i < 4; i += 1) {
-        const a = (i * Math.PI) / 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * s * 0.58, cy + Math.sin(a) * s * 0.58);
-        ctx.lineTo(cx + Math.cos(a) * s * 0.85, cy + Math.sin(a) * s * 0.85);
-        ctx.stroke();
-      }
-      break;
-    case 'crescent':
-      ctx.beginPath();
-      ctx.arc(cx, cy + s * 0.1, s * 0.52, Math.PI * 0.35, Math.PI * 1.65);
-      ctx.quadraticCurveTo(cx - s * 0.05, cy + s * 0.1, cx + s * 0.24, cy + s * 0.56);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      break;
-    case 'spark':
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - s * 0.75);
-      ctx.lineTo(cx + s * 0.18, cy - s * 0.18);
-      ctx.lineTo(cx + s * 0.75, cy);
-      ctx.lineTo(cx + s * 0.18, cy + s * 0.18);
-      ctx.lineTo(cx, cy + s * 0.75);
-      ctx.lineTo(cx - s * 0.18, cy + s * 0.18);
-      ctx.lineTo(cx - s * 0.75, cy);
-      ctx.lineTo(cx - s * 0.18, cy - s * 0.18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      break;
-    default:
-      break;
-  }
+  ctx.translate(0, 6);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, size * 0.35, size * 0.4, -0.18, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(34, 14, 6, 0.45)';
+  ctx.fill();
   ctx.restore();
+
+  // Outer bold gold-rimmed lobed oval
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.18);
+
+  const bodyPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.39);
+    ctx.bezierCurveTo(size * 0.32, -size * 0.4, size * 0.39, -size * 0.1, size * 0.34, size * 0.16);
+    ctx.bezierCurveTo(size * 0.28, size * 0.38, size * 0.08, size * 0.42, 0, size * 0.36);
+    ctx.bezierCurveTo(-size * 0.08, size * 0.42, -size * 0.28, size * 0.38, -size * 0.34, size * 0.16);
+    ctx.bezierCurveTo(-size * 0.39, -size * 0.1, -size * 0.32, -size * 0.4, 0, -size * 0.39);
+    ctx.closePath();
+  };
+
+  bodyPath();
+  const grad = ctx.createRadialGradient(-size * 0.12, -size * 0.16, 4, 0, 0, size * 0.42);
+  grad.addColorStop(0, tile.lightHex);
+  grad.addColorStop(0.5, tile.hex);
+  grad.addColorStop(1, tile.darkHex);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Signature glossy kola nut outer stroke + warm gold hero accent
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = tile.darkHex;
+  ctx.stroke();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = tile.rimHex ?? '#f5b82e';
+  ctx.stroke();
+
+  // Natural kola lobes (central crease + two curved side ridges)
+  ctx.strokeStyle = '#2d060a';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 0.32);
+  ctx.quadraticCurveTo(size * 0.05, 0, 0, size * 0.32);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 214, 153, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(3, -size * 0.28);
+  ctx.quadraticCurveTo(size * 0.08, 0, 3, size * 0.26);
+  ctx.stroke();
+
+  // Glossy hospitality highlight on left & right lobes
+  ctx.fillStyle = 'rgba(255, 240, 224, 0.48)';
+  ctx.beginPath();
+  ctx.ellipse(-size * 0.14, -size * 0.16, size * 0.09, size * 0.05, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 240, 224, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(size * 0.14, -size * 0.14, size * 0.06, size * 0.035, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function bakeJollofBowlTile(ctx, tile, size) {
+  const cx = size / 2;
+  const cy = size / 2 + 8;
+
+  // Drop shadow
+  ctx.fillStyle = 'rgba(34, 14, 6, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 31, size * 0.36, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Heaped fragrant red-orange Jollof rice mound
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.34, cy - 8);
+  ctx.quadraticCurveTo(cx - size * 0.24, cy - 42, cx, cy - 42);
+  ctx.quadraticCurveTo(cx + size * 0.24, cy - 42, cx + size * 0.34, cy - 8);
+  ctx.closePath();
+  const riceGrad = ctx.createRadialGradient(cx - 10, cy - 28, 3, cx, cy - 16, size * 0.38);
+  riceGrad.addColorStop(0, '#ffae52');
+  riceGrad.addColorStop(0.55, '#f05a1f');
+  riceGrad.addColorStop(1, '#c81d11');
+  ctx.fillStyle = riceGrad;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = tile.darkHex;
+  ctx.stroke();
+
+  // Rice grain texture dots & little green herb flecks
+  const grains = [
+    [-20, -18, '#ffd27a'], [-8, -28, '#ffe699'], [6, -32, '#ff9c42'],
+    [18, -20, '#ffd27a'], [-2, -16, '#ffb95e'], [12, -14, '#ffe699'],
+    [-14, -12, '#ffe08a'], [4, -22, '#28b86b'], [-10, -22, '#4ade80'],
+  ];
+  for (const [gx, gy, col] of grains) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(cx + gx, cy + gy, 4.2, 2.3, gx * 0.04, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Wide flat-bottomed bright red ceramic bowl
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.41, cy - 8);
+  ctx.lineTo(cx + size * 0.41, cy - 8);
+  ctx.bezierCurveTo(cx + size * 0.4, cy + 16, cx + size * 0.28, cy + 30, cx + size * 0.22, cy + 31);
+  ctx.lineTo(cx - size * 0.22, cy + 31);
+  ctx.bezierCurveTo(cx - size * 0.28, cy + 30, cx - size * 0.4, cy + 16, cx - size * 0.41, cy - 8);
+  ctx.closePath();
+
+  const bowlGrad = ctx.createLinearGradient(cx - 46, cy - 8, cx + 46, cy + 30);
+  bowlGrad.addColorStop(0, '#ff4d36');
+  bowlGrad.addColorStop(0.45, tile.hex);
+  bowlGrad.addColorStop(1, tile.darkHex);
+  ctx.fillStyle = bowlGrad;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#5c0904';
+  ctx.stroke();
+
+  // Cream decorative rim & stripe
+  ctx.strokeStyle = '#fff5e1';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.39, cy - 7);
+  ctx.lineTo(cx + size * 0.39, cy - 7);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 224, 122, 0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.28, cy + 12);
+  ctx.lineTo(cx + size * 0.28, cy + 12);
+  ctx.stroke();
+}
+
+function bakeSuyaSkewerTile(ctx, tile, size) {
+  const cx = size / 2;
+  const cy = size / 2;
+
+  // Drop shadow
+  ctx.save();
+  ctx.translate(0, 6);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 48);
+  ctx.lineTo(cx + 38, cy);
+  ctx.lineTo(cx, cy + 48);
+  ctx.lineTo(cx - 38, cy);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(34, 14, 6, 0.4)';
+  ctx.fill();
+  ctx.restore();
+
+  // Outer bold tall-diamond badge frame (instant colorblind silhouette!)
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 51);
+  ctx.lineTo(cx + 39, cy);
+  ctx.lineTo(cx, cy + 51);
+  ctx.lineTo(cx - 39, cy);
+  ctx.closePath();
+  const bg = ctx.createLinearGradient(cx - 36, cy - 48, cx + 36, cy + 48);
+  bg.addColorStop(0, tile.lightHex);
+  bg.addColorStop(0.5, tile.hex);
+  bg.addColorStop(1, tile.darkHex);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.lineWidth = 5.5;
+  ctx.strokeStyle = '#4e1c02';
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255, 240, 200, 0.72)';
+  ctx.stroke();
+
+  // Wooden skewer stick running vertically through diamond
+  ctx.strokeStyle = '#6b3e19';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 40);
+  ctx.lineTo(cx, cy + 41);
+  ctx.stroke();
+  ctx.strokeStyle = '#d9a468';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Three savory spiced Suya pieces
+  const pieces = [
+    { y: cy - 20, w: 20, h: 12 },
+    { y: cy, w: 27, h: 13 },
+    { y: cy + 20, w: 19, h: 11 },
+  ];
+  for (const p of pieces) {
+    ctx.beginPath();
+    ctx.roundRect(cx - p.w, p.y - p.h, p.w * 2, p.h * 2, 7);
+    const meatGrad = ctx.createLinearGradient(cx - p.w, p.y - p.h, cx + p.w, p.y + p.h);
+    meatGrad.addColorStop(0, '#c45b18');
+    meatGrad.addColorStop(0.5, '#8c3309');
+    meatGrad.addColorStop(1, '#581a04');
+    ctx.fillStyle = meatGrad;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#ffe29c';
+    ctx.stroke();
+
+    // Yaji spice highlight specks
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(cx - p.w * 0.42, p.y - 2, 2.3, 0, Math.PI * 2);
+    ctx.arc(cx + p.w * 0.35, p.y + 3, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function bakePuffPuffTile(ctx, tile, size) {
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size * 0.35;
+
+  // Drop shadow
+  ctx.fillStyle = 'rgba(34, 14, 6, 0.42)';
+  ctx.beginPath();
+  ctx.arc(cx, cy + 7, r + 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden perfect circle ball
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  const grad = ctx.createRadialGradient(cx - r * 0.32, cy - r * 0.34, 4, cx, cy, r * 1.05);
+  grad.addColorStop(0, '#fff7ba');
+  grad.addColorStop(0.38, tile.lightHex);
+  grad.addColorStop(0.72, tile.hex);
+  grad.addColorStop(1, '#9d5d06');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.lineWidth = 5.5;
+  ctx.strokeStyle = '#6e3d03';
+  ctx.stroke();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#fff8dc';
+  ctx.stroke();
+
+  // Warm dimpled fried-dough sheen
+  ctx.fillStyle = 'rgba(255, 255, 240, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(cx - 14, cy - 16, 13, 7, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tiny sugar-dust sparkles
+  const dust = [
+    [-6, -24], [12, -16], [20, -2], [-20, 6], [6, 10], [-4, 22], [16, 18],
+  ];
+  for (const [dx, dy] of dust) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.arc(cx + dx, cy + dy, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function bakePlantainTile(ctx, tile, size) {
+  const cx = size / 2;
+  const cy = size / 2;
+
+  const traceCrescent = (offsetY = 0) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - 38, cy - 28 + offsetY);
+    ctx.bezierCurveTo(cx - 2, cy - 52 + offsetY, cx + 44, cy - 26 + offsetY, cx + 42, cy + 16 + offsetY);
+    ctx.bezierCurveTo(cx + 38, cy + 48 + offsetY, cx - 8, cy + 54 + offsetY, cx - 34, cy + 32 + offsetY);
+    ctx.bezierCurveTo(cx + 12, cy + 32 + offsetY, cx + 22, cy - 2 + offsetY, cx - 10, cy - 18 + offsetY);
+    ctx.quadraticCurveTo(cx - 24, cy - 24 + offsetY, cx - 38, cy - 28 + offsetY);
+    ctx.closePath();
+  };
+
+  // Drop shadow
+  traceCrescent(7);
+  ctx.fillStyle = 'rgba(20, 32, 12, 0.44)';
+  ctx.fill();
+
+  // Curved green crescent body
+  traceCrescent(0);
+  const grad = ctx.createLinearGradient(cx - 30, cy - 42, cx + 38, cy + 44);
+  grad.addColorStop(0, tile.lightHex);
+  grad.addColorStop(0.5, tile.hex);
+  grad.addColorStop(1, tile.darkHex);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 5.5;
+  ctx.strokeStyle = '#073517';
+  ctx.stroke();
+
+  // Lighter pale slice highlight along curve
+  ctx.strokeStyle = 'rgba(232, 255, 224, 0.85)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 10, cy - 30);
+  ctx.quadraticCurveTo(cx + 28, cy - 14, cx + 24, cy + 20);
+  ctx.stroke();
+
+  // Tiny center vein/seed flecks
+  const flecks = [
+    [16, -20], [26, -2], [22, 18], [6, 30],
+  ];
+  ctx.fillStyle = 'rgba(11, 79, 34, 0.72)';
+  for (const [fx, fy] of flecks) {
+    ctx.beginPath();
+    ctx.arc(cx + fx, cy + fy, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function bakeZoboCupTile(ctx, tile, size) {
+  const cx = size / 2;
+  const cy = size / 2 + 2;
+
+  const traceCup = (offsetY = 0) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - 36, cy - 38 + offsetY);
+    ctx.lineTo(cx + 36, cy - 38 + offsetY);
+    ctx.lineTo(cx + 25, cy + 42 + offsetY);
+    ctx.lineTo(cx - 25, cy + 42 + offsetY);
+    ctx.closePath();
+  };
+
+  // Drop shadow
+  traceCup(6);
+  ctx.fillStyle = 'rgba(34, 10, 28, 0.44)';
+  ctx.fill();
+
+  // Tall trapezoid cup filled with rich hibiscus Zobo
+  traceCup(0);
+  const grad = ctx.createLinearGradient(cx - 32, cy - 38, cx + 32, cy + 42);
+  grad.addColorStop(0, tile.lightHex);
+  grad.addColorStop(0.42, tile.hex);
+  grad.addColorStop(1, tile.darkHex);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 5.5;
+  ctx.strokeStyle = '#38032a';
+  ctx.stroke();
+
+  // Cup glossy highlight stripe
+  ctx.fillStyle = 'rgba(255, 232, 250, 0.34)';
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, cy - 28);
+  ctx.lineTo(cx - 12, cy - 28);
+  ctx.lineTo(cx - 8, cy + 32);
+  ctx.lineTo(cx - 17, cy + 32);
+  ctx.closePath();
+  ctx.fill();
+
+  // Frothy white-pink rim oval on top
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 38, 35, 9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffe4f7';
+  ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#38032a';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 38, 28, 5.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#9c1477';
+  ctx.fill();
+
+  // Cute festive striped straw & tiny hibiscus petal garnish
+  ctx.strokeStyle = '#ffe07a';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + 12, cy - 39);
+  ctx.lineTo(cx + 22, cy - 52);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(cx, cy + 2, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ff6bb5';
+  ctx.beginPath();
+  ctx.arc(cx, cy + 2, 5.5, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function bakeCrystalTexture(scene, crystal, size = 128) {
   const key = `${ASSET_KEYS.CRYSTAL_PREFIX}${crystal.id}`;
   if (scene.textures.exists(key)) return;
 
+  const tile = getTileTheme(crystal.id);
   const canvasTexture = scene.textures.createCanvas(key, size, size);
   const ctx = canvasTexture.getContext();
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = size * 0.38;
-
   ctx.clearRect(0, 0, size, size);
 
-  ctx.save();
-  ctx.translate(0, 5);
-  traceCrystalShape(ctx, crystal.shape, cx, cy, r);
-  ctx.fillStyle = 'rgba(4, 15, 12, 0.42)';
-  ctx.fill();
-  ctx.restore();
-
-  const gradient = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  gradient.addColorStop(0, crystal.lightHex);
-  gradient.addColorStop(0.45, crystal.hex);
-  gradient.addColorStop(1, crystal.darkHex);
-
-  traceCrystalShape(ctx, crystal.shape, cx, cy, r);
-  ctx.fillStyle = gradient;
-  ctx.fill();
-
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = crystal.darkHex;
-  ctx.stroke();
-
-  ctx.save();
-  traceCrystalShape(ctx, crystal.shape, cx, cy, r * 0.74);
-  const innerGrad = ctx.createLinearGradient(cx - r * 0.6, cy - r * 0.7, cx + r * 0.6, cy + r * 0.7);
-  innerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
-  innerGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.04)');
-  innerGrad.addColorStop(1, 'rgba(0, 0, 0, 0.18)');
-  ctx.fillStyle = innerGrad;
-  ctx.fill();
-  ctx.lineWidth = 1.6;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-  ctx.stroke();
-  ctx.restore();
-
-  drawInnerSymbol(ctx, crystal.symbol, cx, cy + 1, r * 0.44);
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(cx - r * 0.24, cy - r * 0.42, r * 0.18, r * 0.09, -0.55, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.fill();
-  ctx.restore();
+  switch (tile.id) {
+    case 'ruby':
+      bakeKolaNutTile(ctx, tile, size);
+      break;
+    case 'sapphire':
+      bakeJollofBowlTile(ctx, tile, size);
+      break;
+    case 'emerald':
+      bakeSuyaSkewerTile(ctx, tile, size);
+      break;
+    case 'sunstone':
+      bakePuffPuffTile(ctx, tile, size);
+      break;
+    case 'amethyst':
+      bakePlantainTile(ctx, tile, size);
+      break;
+    case 'azure':
+    default:
+      bakeZoboCupTile(ctx, tile, size);
+      break;
+  }
 
   canvasTexture.refresh();
 }
@@ -209,8 +446,8 @@ function bakeParticleGlow(scene, size = 32) {
   const c = size / 2;
   const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
   grad.addColorStop(0, 'rgba(255, 251, 224, 1)');
-  grad.addColorStop(0.35, 'rgba(232, 200, 112, 0.68)');
-  grad.addColorStop(1, 'rgba(45, 212, 191, 0)');
+  grad.addColorStop(0.38, 'rgba(245, 184, 46, 0.72)');
+  grad.addColorStop(1, 'rgba(240, 113, 36, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   tex.refresh();
@@ -225,17 +462,28 @@ function bakeBoardCell(scene, size = 96) {
   const w = size - pad * 2;
   const h = size - pad * 2;
 
+  // Warm carved earth/calabash tile recess so vibrant food tiles pop cleanly
   ctx.beginPath();
   ctx.roundRect(pad, pad, w, h, radius);
   const grad = ctx.createLinearGradient(0, pad, 0, pad + h);
-  grad.addColorStop(0, 'rgba(13, 40, 34, 0.84)');
-  grad.addColorStop(1, 'rgba(8, 25, 21, 0.9)');
+  grad.addColorStop(0, 'rgba(84, 48, 28, 0.76)');
+  grad.addColorStop(1, 'rgba(54, 29, 16, 0.84)');
   ctx.fillStyle = grad;
   ctx.fill();
 
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(72, 148, 128, 0.28)';
+  ctx.strokeStyle = 'rgba(245, 184, 46, 0.30)';
   ctx.stroke();
+
+  // Subtle geometric Adire corner diamond motif
+  ctx.fillStyle = 'rgba(255, 224, 122, 0.14)';
+  ctx.beginPath();
+  ctx.moveTo(size / 2, pad + 6);
+  ctx.lineTo(size / 2 + 5, pad + 11);
+  ctx.lineTo(size / 2, pad + 16);
+  ctx.lineTo(size / 2 - 5, pad + 11);
+  ctx.closePath();
+  ctx.fill();
 
   tex.refresh();
 }
@@ -248,31 +496,36 @@ function bakeCorruptedTile(scene, key, heavy = false, size = 96) {
   const w = size - pad * 2;
   const h = size - pad * 2;
 
+  // Ash-covered tile (replaces corruption blight)
   ctx.beginPath();
   ctx.roundRect(pad, pad, w, h, 14);
   const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size * 0.56);
-  grad.addColorStop(0, heavy ? 'rgba(168, 62, 224, 0.88)' : 'rgba(138, 52, 188, 0.68)');
-  grad.addColorStop(0.65, heavy ? 'rgba(68, 18, 92, 0.92)' : 'rgba(54, 18, 74, 0.78)');
-  grad.addColorStop(1, 'rgba(28, 8, 42, 0.95)');
+  grad.addColorStop(0, heavy ? 'rgba(128, 120, 114, 0.94)' : 'rgba(168, 158, 148, 0.78)');
+  grad.addColorStop(0.65, heavy ? 'rgba(72, 66, 62, 0.95)' : 'rgba(104, 96, 90, 0.84)');
+  grad.addColorStop(1, 'rgba(42, 36, 33, 0.96)');
   ctx.fillStyle = grad;
   ctx.fill();
 
   ctx.lineWidth = heavy ? 4.5 : 3;
-  ctx.strokeStyle = heavy ? '#d882ff' : '#a855f7';
+  ctx.strokeStyle = heavy ? '#f0a854' : '#d6ccc2';
   ctx.stroke();
 
-  // Jagged corruption fissures
-  ctx.strokeStyle = heavy ? 'rgba(240, 171, 252, 0.85)' : 'rgba(216, 180, 254, 0.6)';
-  ctx.lineWidth = heavy ? 2.4 : 1.8;
-  ctx.beginPath();
-  ctx.moveTo(18, 22);
-  ctx.lineTo(36, 40);
-  ctx.lineTo(30, 58);
-  ctx.lineTo(54, 76);
-  ctx.moveTo(74, 24);
-  ctx.lineTo(58, 44);
-  ctx.lineTo(66, 68);
-  ctx.stroke();
+  // Ash puffs and faint warm ember speck
+  const puffs = [
+    [28, 30, 12], [64, 34, 10], [34, 66, 13], [66, 64, 11], [48, 48, 14],
+  ];
+  for (const [px, py, pr] of puffs) {
+    ctx.fillStyle = heavy ? 'rgba(48, 43, 40, 0.55)' : 'rgba(235, 228, 220, 0.35)';
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (heavy) {
+    ctx.fillStyle = 'rgba(240, 113, 36, 0.85)';
+    ctx.beginPath();
+    ctx.arc(48, 48, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   tex.refresh();
 }
@@ -281,50 +534,39 @@ function bakeIceOverlay(scene, key, heavy = false, size = 128) {
   if (scene.textures.exists(key)) return;
   const tex = scene.textures.createCanvas(key, size, size);
   const ctx = tex.getContext();
-  const pad = 6;
+  const pad = 8;
   const w = size - pad * 2;
   const h = size - pad * 2;
 
+  // Sealed clay pot rim & terracotta cover (replaces frost ice)
   ctx.beginPath();
-  ctx.roundRect(pad, pad, w, h, 20);
+  ctx.roundRect(pad, pad, w, h, 26);
   const grad = ctx.createLinearGradient(pad, pad, pad + w, pad + h);
-  grad.addColorStop(0, heavy ? 'rgba(210, 247, 255, 0.62)' : 'rgba(195, 242, 255, 0.42)');
-  grad.addColorStop(0.5, heavy ? 'rgba(116, 208, 242, 0.44)' : 'rgba(116, 208, 242, 0.26)');
-  grad.addColorStop(1, heavy ? 'rgba(56, 152, 202, 0.6)' : 'rgba(56, 152, 202, 0.4)');
+  grad.addColorStop(0, heavy ? 'rgba(219, 120, 74, 0.72)' : 'rgba(227, 145, 96, 0.50)');
+  grad.addColorStop(0.5, heavy ? 'rgba(176, 78, 39, 0.58)' : 'rgba(186, 94, 52, 0.34)');
+  grad.addColorStop(1, heavy ? 'rgba(116, 44, 18, 0.72)' : 'rgba(130, 52, 22, 0.50)');
   ctx.fillStyle = grad;
   ctx.fill();
 
-  ctx.lineWidth = heavy ? 7 : 5;
-  ctx.strokeStyle = heavy ? 'rgba(225, 250, 255, 0.96)' : 'rgba(186, 240, 255, 0.85)';
+  ctx.lineWidth = heavy ? 7.5 : 5;
+  ctx.strokeStyle = heavy ? '#ffd1a1' : '#f2b88b';
   ctx.stroke();
 
-  // Diagonal frosted shine
-  ctx.save();
+  // Clay pot geometric cross-band mark
+  ctx.strokeStyle = heavy ? 'rgba(255, 228, 179, 0.88)' : 'rgba(255, 228, 179, 0.65)';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(pad, pad, w, h, 20);
-  ctx.clip();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-  ctx.beginPath();
-  ctx.moveTo(14, pad);
-  ctx.lineTo(42, pad);
-  ctx.lineTo(14, 54);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(76, pad);
-  ctx.lineTo(94, pad);
-  ctx.lineTo(pad, 98);
-  ctx.lineTo(pad, 80);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  ctx.moveTo(pad + 14, pad + 18);
+  ctx.lineTo(size - pad - 14, pad + 18);
+  ctx.moveTo(pad + 14, size - pad - 18);
+  ctx.lineTo(size - pad - 14, size - pad - 18);
+  ctx.stroke();
 
   if (heavy) {
-    // Inner crystalline bevel frame indicating reinforced frost
     ctx.beginPath();
-    ctx.roundRect(16, 16, size - 32, size - 32, 14);
+    ctx.roundRect(18, 18, size - 36, size - 36, 18);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.strokeStyle = 'rgba(255, 214, 153, 0.75)';
     ctx.stroke();
   }
 
@@ -336,49 +578,60 @@ function bakeStoneBarrier(scene, key, heavy = false, size = 128) {
   const tex = scene.textures.createCanvas(key, size, size);
   const ctx = tex.getContext();
 
+  // Shadow
   ctx.beginPath();
-  ctx.roundRect(10, 12, size - 20, size - 20, 22);
-  ctx.fillStyle = 'rgba(5, 12, 10, 0.45)';
+  ctx.roundRect(10, 14, size - 20, size - 20, 18);
+  ctx.fillStyle = 'rgba(34, 14, 6, 0.48)';
   ctx.fill();
 
+  // Laterite red-earth mud-brick block
   ctx.beginPath();
-  ctx.roundRect(10, 8, size - 20, size - 20, 22);
+  ctx.roundRect(10, 8, size - 20, size - 20, 18);
   const grad = ctx.createLinearGradient(10, 8, size - 10, size - 12);
-  grad.addColorStop(0, heavy ? '#6e7e7a' : '#859691');
-  grad.addColorStop(0.55, heavy ? '#4a5754' : '#5e6d68');
-  grad.addColorStop(1, '#2b3533');
+  grad.addColorStop(0, heavy ? '#c95b34' : '#d97648');
+  grad.addColorStop(0.55, heavy ? '#9b3b1e' : '#b24b28');
+  grad.addColorStop(1, '#5e1f0e');
   ctx.fillStyle = grad;
   ctx.fill();
 
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = heavy ? '#9fb0aa' : '#232c2a';
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = heavy ? '#f5b82e' : '#3d1307';
   ctx.stroke();
 
-  // Carved bevel & moss accent
+  // Brick courses & carved bevel
+  ctx.strokeStyle = 'rgba(58, 18, 7, 0.55)';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(22, 20, size - 44, size - 44, 14);
+  ctx.moveTo(14, 48);
+  ctx.lineTo(size - 14, 48);
+  ctx.moveTo(14, 82);
+  ctx.lineTo(size - 14, 82);
+  ctx.moveTo(64, 10);
+  ctx.lineTo(64, 48);
+  ctx.moveTo(38, 48);
+  ctx.lineTo(38, 82);
+  ctx.moveTo(90, 48);
+  ctx.lineTo(90, 82);
+  ctx.stroke();
+
+  // Sun-baked highlight & straw flecks
+  ctx.strokeStyle = 'rgba(255, 224, 178, 0.38)';
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = 'rgba(226, 240, 234, 0.28)';
+  ctx.beginPath();
+  ctx.roundRect(20, 18, size - 40, size - 40, 12);
   ctx.stroke();
 
-  // Moss tuft on top-left corner
-  ctx.fillStyle = 'rgba(52, 168, 102, 0.72)';
-  ctx.beginPath();
-  ctx.ellipse(32, 18, 14, 7, -0.3, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Fracture lines
-  ctx.strokeStyle = heavy ? 'rgba(20, 28, 26, 0.5)' : 'rgba(18, 24, 22, 0.85)';
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(46, 26);
-  ctx.lineTo(58, 56);
-  ctx.lineTo(44, 82);
   if (!heavy) {
+    ctx.strokeStyle = 'rgba(42, 12, 5, 0.85)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(46, 22);
+    ctx.lineTo(58, 56);
+    ctx.lineTo(44, 84);
     ctx.moveTo(58, 56);
     ctx.lineTo(86, 68);
+    ctx.stroke();
   }
-  ctx.stroke();
 
   tex.refresh();
 }
@@ -388,18 +641,19 @@ function bakeLockedOverlay(scene, key, heavy = false, size = 128) {
   const tex = scene.textures.createCanvas(key, size, size);
   const ctx = tex.getContext();
 
-  const drawChain = (x1, y1, x2, y2) => {
-    ctx.strokeStyle = '#1d1610';
-    ctx.lineWidth = heavy ? 13 : 10;
+  // Woven raffia fiber straps tied in a crisscross over the tile
+  const drawRaffia = (x1, y1, x2, y2) => {
+    ctx.strokeStyle = '#4a2b0d';
+    ctx.lineWidth = heavy ? 14 : 11;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    ctx.strokeStyle = heavy ? '#eab85a' : '#b89452';
-    ctx.lineWidth = heavy ? 7 : 5.5;
-    ctx.setLineDash([12, 8]);
+    ctx.strokeStyle = heavy ? '#f5cf70' : '#deb262';
+    ctx.lineWidth = heavy ? 8 : 6;
+    ctx.setLineDash([10, 6]);
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -407,31 +661,29 @@ function bakeLockedOverlay(scene, key, heavy = false, size = 128) {
     ctx.setLineDash([]);
   };
 
-  drawChain(16, 16, size - 16, size - 16);
-  drawChain(size - 16, 16, 16, size - 16);
+  drawRaffia(14, 14, size - 14, size - 14);
+  drawRaffia(size - 14, 14, 14, size - 14);
 
-  // Central bronze padlock clasp
+  // Tied raffia bow/knot in center
   const cx = size / 2;
-  const cy = size / 2 + 4;
-  ctx.strokeStyle = heavy ? '#fde08a' : '#d6b267';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(cx, cy - 10, 10, Math.PI, 0);
-  ctx.stroke();
-
-  ctx.fillStyle = heavy ? '#c99330' : '#7b5d2b';
-  ctx.strokeStyle = '#1d1610';
+  const cy = size / 2;
+  ctx.fillStyle = heavy ? '#d9a43d' : '#b88635';
+  ctx.strokeStyle = '#4a2b0d';
   ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.roundRect(cx - 15, cy - 10, 30, 26, 6);
+  ctx.ellipse(cx - 12, cy, 12, 8, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(cx + 12, cy, 12, 8, 0.35, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#1d1610';
+  ctx.fillStyle = '#ffe299';
   ctx.beginPath();
-  ctx.arc(cx, cy + 1, 4, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 9, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillRect(cx - 2, cy + 2, 4, 8);
+  ctx.stroke();
 
   tex.refresh();
 }
@@ -441,8 +693,9 @@ function bakeVinesOverlay(scene, key, heavy = false, size = 128) {
   const tex = scene.textures.createCanvas(key, size, size);
   const ctx = tex.getContext();
 
+  // Yam / cassava curling farm vines
   const drawVine = (pts, width) => {
-    ctx.strokeStyle = '#092414';
+    ctx.strokeStyle = '#0f3619';
     ctx.lineWidth = width + 5;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -450,7 +703,7 @@ function bakeVinesOverlay(scene, key, heavy = false, size = 128) {
     ctx.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
     ctx.stroke();
 
-    ctx.strokeStyle = heavy ? '#34d399' : '#22a366';
+    ctx.strokeStyle = heavy ? '#2cc95d' : '#008751';
     ctx.lineWidth = width;
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
@@ -458,22 +711,25 @@ function bakeVinesOverlay(scene, key, heavy = false, size = 128) {
     ctx.stroke();
   };
 
-  drawVine([[12, 24], [64, 54], [116, 20]], heavy ? 9 : 7);
-  drawVine([[14, 104], [60, 72], [116, 108]], heavy ? 9 : 7);
-  drawVine([[24, 12], [54, 68], [22, 114]], heavy ? 8 : 6);
+  drawVine([[12, 24], [64, 52], [116, 20]], heavy ? 9 : 7);
+  drawVine([[14, 104], [60, 74], [116, 108]], heavy ? 9 : 7);
+  drawVine([[24, 12], [56, 68], [22, 114]], heavy ? 8 : 6);
   if (heavy) {
     drawVine([[104, 14], [74, 66], [106, 114]], 8);
   }
 
-  // Tiny glowing leaf buds
-  const buds = heavy
-    ? [[32, 34], [94, 30], [34, 96], [96, 98], [64, 62]]
-    : [[32, 34], [94, 30], [34, 96], [96, 98]];
-  for (const [bx, by] of buds) {
-    ctx.fillStyle = '#a3e635';
+  // Heart-shaped yam leaves
+  const leaves = heavy
+    ? [[30, 34], [94, 30], [34, 96], [96, 98], [64, 62]]
+    : [[30, 34], [94, 30], [34, 96], [96, 98]];
+  for (const [lx, ly] of leaves) {
+    ctx.fillStyle = '#6fe069';
+    ctx.strokeStyle = '#0f3619';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.ellipse(bx, by, 7, 4.5, 0.6, 0, Math.PI * 2);
+    ctx.ellipse(lx, ly, 9, 6, 0.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
 
   tex.refresh();
@@ -484,64 +740,81 @@ function bakeForestSpirit(scene, size = 128) {
   const tex = scene.textures.createCanvas(ASSET_KEYS.FOREST_SPIRIT, size, size);
   const ctx = tex.getContext();
   const cx = size / 2;
-  const cy = size / 2 + 4;
+  const cy = size / 2 + 8;
 
-  // Luminous aura
-  const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, size * 0.46);
-  aura.addColorStop(0, 'rgba(209, 250, 229, 0.95)');
-  aura.addColorStop(0.5, 'rgba(45, 212, 191, 0.45)');
-  aura.addColorStop(1, 'rgba(45, 212, 191, 0)');
+  // Warm golden aura around Mbe the Tortoise
+  const aura = ctx.createRadialGradient(cx, cy - 4, 8, cx, cy - 4, size * 0.46);
+  aura.addColorStop(0, 'rgba(255, 240, 180, 0.92)');
+  aura.addColorStop(0.55, 'rgba(245, 184, 46, 0.42)');
+  aura.addColorStop(1, 'rgba(245, 184, 46, 0)');
   ctx.fillStyle = aura;
   ctx.fillRect(0, 0, size, size);
 
-  // Cute wisp silhouette
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - 36);
-  ctx.bezierCurveTo(cx + 32, cy - 34, cx + 34, cy + 8, cx + 22, cy + 28);
-  ctx.quadraticCurveTo(cx + 8, cy + 36, cx, cy + 26);
-  ctx.quadraticCurveTo(cx - 8, cy + 36, cx - 22, cy + 28);
-  ctx.bezierCurveTo(cx - 34, cy + 8, cx - 32, cy - 34, cx, cy - 36);
-  ctx.closePath();
-
-  const bodyGrad = ctx.createLinearGradient(cx, cy - 36, cx, cy + 34);
-  bodyGrad.addColorStop(0, '#f6fff9');
-  bodyGrad.addColorStop(0.65, '#99f6e4');
-  bodyGrad.addColorStop(1, '#2dd4bf');
-  ctx.fillStyle = bodyGrad;
-  ctx.fill();
+  // Cute tortoise paws
+  ctx.fillStyle = '#5eb86c';
+  ctx.strokeStyle = '#183d20';
   ctx.lineWidth = 3.5;
-  ctx.strokeStyle = '#0f766e';
+  for (const px of [-26, 26]) {
+    ctx.beginPath();
+    ctx.ellipse(cx + px, cy + 20, 11, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Cheerful peeking tortoise head on top
+  ctx.fillStyle = '#7ad47f';
+  ctx.beginPath();
+  ctx.arc(cx, cy - 30, 17, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 
-  // Golden leaf sprout crown
-  ctx.fillStyle = '#fde047';
+  // Friendly eyes & gentle smile
+  ctx.fillStyle = '#1a2e1f';
   ctx.beginPath();
-  ctx.ellipse(cx - 6, cy - 42, 9, 5, -0.5, 0, Math.PI * 2);
+  ctx.arc(cx - 6, cy - 33, 3.2, 0, Math.PI * 2);
+  ctx.arc(cx + 6, cy - 33, 3.2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#4ade80';
-  ctx.beginPath();
-  ctx.ellipse(cx + 7, cy - 42, 9, 5, 0.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Expressive eyes
-  ctx.fillStyle = '#06332b';
-  ctx.beginPath();
-  ctx.ellipse(cx - 10, cy - 8, 4.5, 6, 0, 0, Math.PI * 2);
-  ctx.ellipse(cx + 10, cy - 8, 4.5, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
-
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(cx - 8.5, cy - 10, 1.8, 0, Math.PI * 2);
-  ctx.arc(cx + 11.5, cy - 10, 1.8, 0, Math.PI * 2);
+  ctx.arc(cx - 5, cy - 34, 1.3, 0, Math.PI * 2);
+  ctx.arc(cx + 7, cy - 34, 1.3, 0, Math.PI * 2);
   ctx.fill();
-
-  // Soft blush
-  ctx.fillStyle = 'rgba(251, 146, 160, 0.55)';
+  ctx.strokeStyle = '#1a2e1f';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.ellipse(cx - 18, cy + 2, 5, 3, 0, 0, Math.PI * 2);
-  ctx.ellipse(cx + 18, cy + 2, 5, 3, 0, 0, Math.PI * 2);
+  ctx.arc(cx, cy - 26, 5.5, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+
+  // Domed Nigerian patterned tortoise shell
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 4, 34, 27, 0, 0, Math.PI * 2);
+  const shellGrad = ctx.createRadialGradient(cx - 10, cy - 10, 4, cx, cy + 4, 36);
+  shellGrad.addColorStop(0, '#f5b82e');
+  shellGrad.addColorStop(0.45, '#b8621c');
+  shellGrad.addColorStop(1, '#592c0a');
+  ctx.fillStyle = shellGrad;
   ctx.fill();
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = '#331906';
+  ctx.stroke();
+
+  // Decorative emerald & gold shell hexagon pattern
+  ctx.fillStyle = '#008751';
+  ctx.strokeStyle = '#ffe07a';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 2, 14, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx - 14, cy + 2);
+  ctx.lineTo(cx - 32, cy + 4);
+  ctx.moveTo(cx + 14, cy + 2);
+  ctx.lineTo(cx + 32, cy + 4);
+  ctx.moveTo(cx, cy + 13);
+  ctx.lineTo(cx, cy + 30);
+  ctx.stroke();
 
   tex.refresh();
 }

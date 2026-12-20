@@ -136,6 +136,7 @@ test('Special crystals (beam_h, beam_v, nova, prism, hammer) damage obstacles co
     ],
     objectives: [
       { type: OBJECTIVE_TYPES.CLEAR_CORRUPTED, target: 1 },
+      { type: OBJECTIVE_TYPES.CLEAR_OBSTACLE, obstacleType: OBSTACLE_TYPES.STONE, target: 1 },
     ],
     rng: new SeededRandom(19),
   });
@@ -149,14 +150,14 @@ test('Special crystals (beam_h, beam_v, nova, prism, hammer) damage obstacles co
   ]);
   board._syncObjectives();
 
-  // Horizontal Energy Beam across row 2 hits ice (broken), corrupted (cleared -> objective!), stone (2 -> 1)
+  // Horizontal Energy Beam across row 2 hits ice (broken), corrupted (cleared -> objective 1 done!), stone (2 -> 1)
   const beamRes = board.triggerSpecialBlast({ type: 'beam_h', row: 2, col: 2, damage: 1 });
   assert.equal(board.obstacleManager.getOverlay(2, 1), null);
   assert.equal(board.obstacleManager.getUnderlay(2, 2), null);
-  assert.equal(beamRes.status, 'victory');
+  assert.equal(beamRes.status, 'playing');
   assert.equal(board.gravityManager.assertIntegrity(board.grid), 25);
 
-  // Hammer cracks remaining 1-layer stone (2,3) down to null and refills cleanly
+  // Hammer cracks remaining 1-layer stone (2,3) down to null -> completes victory!
   const hammerTarget = [];
   for (let r = 0; r < 5; r += 1) {
     for (let c = 0; c < 5; c += 1) {
@@ -164,13 +165,14 @@ test('Special crystals (beam_h, beam_v, nova, prism, hammer) damage obstacles co
     }
   }
   if (hammerTarget.length > 0) {
-    board.triggerSpecialBlast({
+    const hammerRes = board.triggerSpecialBlast({
       type: 'hammer',
       row: hammerTarget[0].row,
       col: hammerTarget[0].col,
       damage: 1,
     });
     assert.equal(board.obstacleManager.countRemaining(OBSTACLE_TYPES.STONE, board.grid), 0);
+    assert.equal(hammerRes.status, 'victory');
   }
 });
 
