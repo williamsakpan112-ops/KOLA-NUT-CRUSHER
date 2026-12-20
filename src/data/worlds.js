@@ -1,0 +1,315 @@
+/**
+ * Crystal Frontier — Modular World Definitions (GDD Parts 2 & 8.4)
+ * Defines all five visually distinct kingdoms with unique backgrounds,
+ * environmental effects, level markers, world-specific obstacles,
+ * procedural music identities, characters, dialogue, unlock requirements,
+ * and restoration progression stages. Adding World 6+ only requires
+ * appending a new entry here and authoring its stages in levels.js.
+ */
+
+import { ASSET_KEYS } from './config.js';
+
+export const WORLDS = Object.freeze([
+  Object.freeze({
+    id: 1,
+    key: 'emerald_valley',
+    name: 'Emerald Valley',
+    chapterLabel: 'World 1',
+    subtitle: 'Ancient forests, glowing rivers, and mossy sanctuaries',
+    intro:
+      'Long dormant beneath creeping blight, Emerald Valley awaits a keeper who can rekindle its living crystal streams and guide lost forest spirits home.',
+    backgroundKey: ASSET_KEYS.VALLEY_PORTRAIT,
+    ambientParticle: 'fireflies',
+    markerShape: 'leaf',
+    worldObstacles: Object.freeze(['Corrupted Blight', 'Frost Ice', 'Magical Vines']),
+    levelRange: Object.freeze([1, 4]),
+    totalLevels: 4,
+    palette: Object.freeze({
+      primary: '#143b32',
+      panel: '#0e2d26',
+      border: '#e8b856',
+      accent: '#2dd4bf',
+      highlight: '#a7f3d0',
+      particleHex: 0xffe07a,
+      glowHex: 0x2dd4bf,
+      dimTint: 0x1a3029,
+    }),
+    musicProfile: Object.freeze({
+      label: 'Whispering Grove',
+      scale: Object.freeze([261.63, 293.66, 329.63, 392.0, 440.0, 523.25]),
+      wave: 'sine',
+      tempoMs: 1150,
+      volume: 0.032,
+    }),
+    character: Object.freeze({
+      name: 'Lira',
+      role: 'Forest Keeper',
+      initials: 'LI',
+      accent: '#2dd4bf',
+      greeting: 'The moss still remembers the song of the crystals. Let us wake the first glade.',
+      restoredLine: 'Every river glows again! The path north to Crystal Mountains stands open.',
+    }),
+    unlockRequirement: Object.freeze({
+      previousWorldId: null,
+      minCompletedLevels: 0,
+      minStars: 0,
+    }),
+    restorationStages: Object.freeze([
+      Object.freeze({ threshold: 0, label: 'Misted Glade' }),
+      Object.freeze({ threshold: 25, label: 'Rivers Awakened' }),
+      Object.freeze({ threshold: 60, label: 'Arches Rekindled' }),
+      Object.freeze({ threshold: 100, label: 'Valley Restored' }),
+    ]),
+    nodePositions: Object.freeze([
+      Object.freeze({ x: 0.28, y: 0.61 }),
+      Object.freeze({ x: 0.7, y: 0.52 }),
+      Object.freeze({ x: 0.31, y: 0.41 }),
+      Object.freeze({ x: 0.68, y: 0.31 }),
+    ]),
+    availableInV1: true,
+  }),
+  Object.freeze({
+    id: 2,
+    key: 'crystal_mountains',
+    name: 'Crystal Mountains',
+    chapterLabel: 'World 2',
+    subtitle: 'Snow-covered peaks, ice caves, and frozen temples',
+    intro:
+      'High above the clouds, sapphire ice seals the ancient observatory gates. Shatter layered frost and break forged locks to reignite the mountain aurora.',
+    backgroundKey: ASSET_KEYS.MOUNTAINS_PORTRAIT,
+    ambientParticle: 'snow',
+    markerShape: 'diamond',
+    worldObstacles: Object.freeze(['Layered Frost', 'Locked Relics', 'Stone Barriers']),
+    levelRange: Object.freeze([5, 8]),
+    totalLevels: 4,
+    palette: Object.freeze({
+      primary: '#153147',
+      panel: '#0e2436',
+      border: '#7dd3fc',
+      accent: '#38bdf8',
+      highlight: '#e0f2fe',
+      particleHex: 0xcbeeff,
+      glowHex: 0x7dd3fc,
+      dimTint: 0x16293d,
+    }),
+    musicProfile: Object.freeze({
+      label: 'Glacier Chimes',
+      scale: Object.freeze([293.66, 329.63, 369.99, 440.0, 493.88, 587.33]),
+      wave: 'triangle',
+      tempoMs: 1320,
+      volume: 0.026,
+    }),
+    character: Object.freeze({
+      name: 'Bram',
+      role: 'Frost Mason',
+      initials: 'BR',
+      accent: '#7dd3fc',
+      greeting: 'Reinforced ice holds the arch tight. Match beside the frost to crack its seal.',
+      restoredLine: 'The summit aurora burns bright once more! The Forgotten Ruins await below.',
+    }),
+    unlockRequirement: Object.freeze({
+      previousWorldId: 1,
+      minCompletedLevels: 2,
+      minStars: 2,
+    }),
+    restorationStages: Object.freeze([
+      Object.freeze({ threshold: 0, label: 'Frozen Pass' }),
+      Object.freeze({ threshold: 25, label: 'Glacier Thawed' }),
+      Object.freeze({ threshold: 60, label: 'Aurora Lit' }),
+      Object.freeze({ threshold: 100, label: 'Peaks Restored' }),
+    ]),
+    nodePositions: Object.freeze([
+      Object.freeze({ x: 0.34, y: 0.62 }),
+      Object.freeze({ x: 0.68, y: 0.52 }),
+      Object.freeze({ x: 0.28, y: 0.4 }),
+      Object.freeze({ x: 0.66, y: 0.31 }),
+    ]),
+    availableInV1: true,
+  }),
+  Object.freeze({
+    id: 3,
+    key: 'forgotten_ruins',
+    name: 'Forgotten Ruins',
+    chapterLabel: 'World 3',
+    subtitle: 'Ancient temples, broken monuments, and hidden chambers',
+    intro:
+      'Sun-bleached monoliths guard the old vault of keys. Clear cracked sandstone barriers and unbind rune-locked gems to open the golden sanctuary door.',
+    backgroundKey: ASSET_KEYS.RUINS_PORTRAIT,
+    ambientParticle: 'dust',
+    markerShape: 'octagon',
+    worldObstacles: Object.freeze(['Ancient Stone', 'Bronze Locks', 'Deep Blight']),
+    levelRange: Object.freeze([9, 12]),
+    totalLevels: 4,
+    palette: Object.freeze({
+      primary: '#352719',
+      panel: '#261c12',
+      border: '#eab354',
+      accent: '#f59e0b',
+      highlight: '#fde68a',
+      particleHex: 0xfcd378,
+      glowHex: 0xf59e0b,
+      dimTint: 0x2e2116,
+    }),
+    musicProfile: Object.freeze({
+      label: 'Sunstone Echoes',
+      scale: Object.freeze([220.0, 261.63, 293.66, 329.63, 392.0, 440.0]),
+      wave: 'triangle',
+      tempoMs: 1240,
+      volume: 0.025,
+    }),
+    character: Object.freeze({
+      name: 'Talia',
+      role: 'Rune Archivist',
+      initials: 'TA',
+      accent: '#f5b855',
+      greeting: 'Every fallen stone hides a glyph. Break the seals to stir the vault back to life.',
+      restoredLine: 'The sanctuary doors shine gold! Listen — the tide sings beyond the cliff.',
+    }),
+    unlockRequirement: Object.freeze({
+      previousWorldId: 2,
+      minCompletedLevels: 2,
+      minStars: 2,
+    }),
+    restorationStages: Object.freeze([
+      Object.freeze({ threshold: 0, label: 'Dusty Courtyard' }),
+      Object.freeze({ threshold: 25, label: 'Glyphs Stirred' }),
+      Object.freeze({ threshold: 60, label: 'Door Unsealed' }),
+      Object.freeze({ threshold: 100, label: 'Ruins Restored' }),
+    ]),
+    nodePositions: Object.freeze([
+      Object.freeze({ x: 0.68, y: 0.61 }),
+      Object.freeze({ x: 0.3, y: 0.51 }),
+      Object.freeze({ x: 0.69, y: 0.4 }),
+      Object.freeze({ x: 0.33, y: 0.3 }),
+    ]),
+    availableInV1: true,
+  }),
+  Object.freeze({
+    id: 4,
+    key: 'sunken_kingdom',
+    name: 'Sunken Kingdom',
+    chapterLabel: 'World 4',
+    subtitle: 'Underwater cities, coral gardens, and ancient spires',
+    intro:
+      'Beneath shimmering turquoise waves, coral arches shelter lost tide spirits. Guide them gently down through the blight to restore the drowned citadel.',
+    backgroundKey: ASSET_KEYS.SUNKEN_PORTRAIT,
+    ambientParticle: 'bubbles',
+    markerShape: 'circle',
+    worldObstacles: Object.freeze(['Tide Spirits', 'Coral Blight', 'Frost Pearls']),
+    levelRange: Object.freeze([13, 16]),
+    totalLevels: 4,
+    palette: Object.freeze({
+      primary: '#0d3642',
+      panel: '#082730',
+      border: '#22d3ee',
+      accent: '#22d3ee',
+      highlight: '#a5f3fc',
+      particleHex: 0x7ff5ff,
+      glowHex: 0x22d3ee,
+      dimTint: 0x0b2a34,
+    }),
+    musicProfile: Object.freeze({
+      label: 'Tidal Lanterns',
+      scale: Object.freeze([246.94, 293.66, 329.63, 392.0, 440.0, 493.88]),
+      wave: 'sine',
+      tempoMs: 1420,
+      volume: 0.03,
+    }),
+    character: Object.freeze({
+      name: 'Neris',
+      role: 'Tide Singer',
+      initials: 'NE',
+      accent: '#22d3ee',
+      greeting: 'Gentle currents carry our spirits downward. Clear the coral beneath them.',
+      restoredLine: 'The sunken domes gleam with sunlit coral! Only the clouds remain above.',
+    }),
+    unlockRequirement: Object.freeze({
+      previousWorldId: 3,
+      minCompletedLevels: 2,
+      minStars: 2,
+    }),
+    restorationStages: Object.freeze([
+      Object.freeze({ threshold: 0, label: 'Silent Depths' }),
+      Object.freeze({ threshold: 25, label: 'Coral Blooming' }),
+      Object.freeze({ threshold: 60, label: 'Spires Lit' }),
+      Object.freeze({ threshold: 100, label: 'Kingdom Restored' }),
+    ]),
+    nodePositions: Object.freeze([
+      Object.freeze({ x: 0.3, y: 0.61 }),
+      Object.freeze({ x: 0.64, y: 0.51 }),
+      Object.freeze({ x: 0.34, y: 0.4 }),
+      Object.freeze({ x: 0.69, y: 0.3 }),
+    ]),
+    availableInV1: true,
+  }),
+  Object.freeze({
+    id: 5,
+    key: 'skybound_empire',
+    name: 'Skybound Empire',
+    chapterLabel: 'World 5',
+    subtitle: 'Floating islands, sky bridges, and energy towers',
+    intro:
+      'At the pinnacle of the realm, floating marble islands hum with fading starlight. Unbind ancient locks and tangled vines to awaken the Crown of Skies.',
+    backgroundKey: ASSET_KEYS.SKYBOUND_PORTRAIT,
+    ambientParticle: 'stars',
+    markerShape: 'star',
+    worldObstacles: Object.freeze(['Briar Vines', 'Reinforced Seals', 'Timed Trials']),
+    levelRange: Object.freeze([17, 20]),
+    totalLevels: 4,
+    palette: Object.freeze({
+      primary: '#24294a',
+      panel: '#191d36',
+      border: '#fcd34d',
+      accent: '#a5b4fc',
+      highlight: '#fef08a',
+      particleHex: 0xfff0a6,
+      glowHex: 0xa5b4fc,
+      dimTint: 0x1e223d,
+    }),
+    musicProfile: Object.freeze({
+      label: 'Crown of Starlight',
+      scale: Object.freeze([329.63, 392.0, 440.0, 493.88, 587.33, 659.25]),
+      wave: 'sine',
+      tempoMs: 1080,
+      volume: 0.028,
+    }),
+    character: Object.freeze({
+      name: 'Soren',
+      role: 'Skywarden',
+      initials: 'SO',
+      accent: '#fcd34d',
+      greeting: 'The energy towers dim across the horizon. Steady hands will bridge the sky.',
+      restoredLine: 'Every sky bridge shines with dawn! The Crystal Frontier stands whole again.',
+    }),
+    unlockRequirement: Object.freeze({
+      previousWorldId: 4,
+      minCompletedLevels: 2,
+      minStars: 2,
+    }),
+    restorationStages: Object.freeze([
+      Object.freeze({ threshold: 0, label: 'Dimmed Isles' }),
+      Object.freeze({ threshold: 25, label: 'Bridges Glowing' }),
+      Object.freeze({ threshold: 60, label: 'Towers Charged' }),
+      Object.freeze({ threshold: 100, label: 'Empire Restored' }),
+    ]),
+    nodePositions: Object.freeze([
+      Object.freeze({ x: 0.68, y: 0.62 }),
+      Object.freeze({ x: 0.29, y: 0.52 }),
+      Object.freeze({ x: 0.67, y: 0.41 }),
+      Object.freeze({ x: 0.48, y: 0.29 }),
+    ]),
+    availableInV1: true,
+  }),
+]);
+
+export function getWorldById(worldId) {
+  return WORLDS.find((world) => world.id === worldId) ?? WORLDS[0];
+}
+
+export function getWorldForLevel(levelNumber) {
+  return (
+    WORLDS.find(
+      (world) => levelNumber >= world.levelRange[0] && levelNumber <= world.levelRange[1]
+    ) ?? WORLDS[0]
+  );
+}

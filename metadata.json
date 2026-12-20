@@ -1,0 +1,6 @@
+{
+  "name": "Crystal Frontier",
+  "description": "A stylized 2D fantasy match-3 puzzle adventure built with HTML5, CSS3, JavaScript ES6, Phaser 3, and Vite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

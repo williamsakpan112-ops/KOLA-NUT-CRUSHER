@@ -1,0 +1,650 @@
+CRYSTAL
+FRONTIER
+MASTER GAME DESIGN DOCUMENT
+Technical Development Blueprint • Version 1.0
+
+PROJECT TYPE	2D Match-3 Puzzle Adventure
+PLATFORMS	Mobile and Desktop
+TECHNOLOGY	HTML5, CSS3, JavaScript, Phaser 3, Vite
+HOSTING	GitHub Pages
+DEVELOPMENT TOOLS	Visual Studio Code, GitHub, Node.js
+DOCUMENT PURPOSE	Game design, technical architecture and production roadmap
+A practical specification for building an original, fair and replayable puzzle-adventure game.
+ 
+DOCUMENT CONTENTS
+•	1. Game Overview
+•	2. Game World and Environment
+•	3. Core Gameplay Mechanics
+•	4. Matching Algorithm and Game Engine
+•	5. Special Crystals and Power-Ups
+•	6. Level Objectives and Game Modes
+•	7. Difficulty and Level Generation Algorithm
+•	8. Player Engagement and Replayability
+•	9. Reward and Currency System
+•	10. User Interface and Experience
+•	11. Mobile and Desktop Support
+•	12. Technical Architecture
+•	13. Player Data and Save System
+•	14. Performance and Optimisation
+•	15. Testing and Quality Assurance
+•	16. Development Roadmap
+•	17. GitHub Deployment
+•	18. Version 1.0 Feature Requirements
+•	19. Future Expansion
+•	20. Final Development Directives
+Note: This document is the master reference for design and implementation. Build and validate the game in stages rather than attempting to generate the entire product in one untested code dump.
+ 
+PART 1: GAME OVERVIEW
+1.1 Game Concept
+Crystal Frontier is an original fantasy-themed puzzle adventure in which players travel through mysterious worlds, solve increasingly challenging puzzles, collect magical resources, overcome obstacles and restore the energy of forgotten kingdoms.
+The game uses the familiar match-three puzzle mechanic while establishing its own visual identity, story, objectives, special abilities, environments and progression systems.
+Players match magical objects to complete objectives, earn rewards, unlock new territories and discover the secrets of the Crystal Frontier.
+1.2 Core Game Philosophy
+•	Easy to learn: a new player should understand the basic mechanics quickly.
+•	Challenging to master: later levels should reward planning, observation and strategic decisions.
+•	Visually satisfying: successful matches should receive clear animation, sound and visual feedback.
+•	Meaningful progression: players should encounter interesting objectives and new mechanics.
+•	Fair gameplay: challenges should be solvable through skill and strategy, not arbitrary difficulty or forced purchases.
+1.3 Game Identity
+Element	Description
+Name	Crystal Frontier
+Genre	Match-3 puzzle adventure
+Theme	Fantasy exploration
+Main objects	Magical crystals and runes
+Setting	Floating islands and ancient kingdoms
+Main objective	Restore lost magical energy
+Progression	Worlds, chapters and levels
+Visual direction	Colourful stylised 2D
+Platforms	Mobile and desktop
+
+1.4 Storyline
+Long ago, the Crystal Frontier was powered by six ancient sources of energy. These sources maintained harmony between forests, mountains, oceans, ruins and floating kingdoms. A mysterious event shattered the ancient energy network, leaving the kingdoms weakened and their guardians scattered.
+The player becomes a Crystal Keeper. Through puzzle-solving, the player collects magical energy, restores the ancient sources, helps inhabitants and gradually unlocks forgotten kingdoms.
+Deliver the storyline through short introductory scenes, environmental changes, character dialogue and chapter discoveries. Story content should not interrupt the puzzle experience unnecessarily.
+PART 2: GAME WORLD AND ENVIRONMENT
+WORLD 1: EMERALD VALLEY
+Environment: Magical forests, ancient trees, glowing rivers, crystal gardens and abandoned villages.
+Gameplay development: Introduce basic matching, crystal collection, move limitations and special pieces.
+WORLD 2: CRYSTAL MOUNTAINS
+Environment: Snow-covered mountains, ice caves, crystal formations and frozen temples.
+Gameplay development: Introduce ice-covered tiles, frozen crystals, multi-layer obstacles and restricted movement.
+WORLD 3: FORGOTTEN RUINS
+Environment: Ancient temples, broken monuments, hidden chambers and inscriptions.
+Gameplay development: Introduce stone barriers, locked tiles, keys and multi-stage objectives.
+WORLD 4: SUNKEN KINGDOM
+Environment: Underwater cities, coral gardens, ancient ships and magical sea creatures.
+Gameplay development: Introduce water currents, moving pieces and special collection objectives.
+WORLD 5: SKYBOUND EMPIRE
+Environment: Floating islands, magical towers, clouds, sky bridges and energy structures.
+Gameplay development: Introduce moving tiles, teleporting pieces and complex obstacles.
+Each world should have a distinctive environment, colour palette, music identity and gameplay mechanic.
+PART 3: CORE GAMEPLAY MECHANICS
+3.1 Puzzle Board
+Begin with an 8 × 8 grid containing 64 positions. Each position holds a game object or an empty space. Represent the board as a two-dimensional array.
+Initial crystal types:
+•	Ruby Crystal – red.
+•	Sapphire Crystal – blue.
+•	Emerald Crystal – green.
+•	Sunstone – yellow.
+•	Amethyst Crystal – purple.
+•	Azure Crystal – cyan.
+Each crystal must have a distinctive shape or symbol as well as a colour to improve accessibility.
+3.2 Matching Rules
+1.	Players select a crystal and then an adjacent crystal.
+2.	The game checks whether the swap creates a valid match.
+3.	A basic match requires at least three identical pieces in a horizontal or vertical line.
+4.	Matching pieces disappear; remaining pieces fall and new pieces enter the board.
+5.	The game checks for automatic cascades and updates score and objectives.
+6.	Diagonal matching is not permitted unless a future special mode explicitly introduces it.
+3.3 Invalid Moves
+•	Reverse swaps that do not create a valid match.
+•	Do not reduce the move counter for invalid swaps.
+•	Provide subtle visual feedback.
+•	Keep the board responsive and restore its previous state.
+3.4 Gravity, Replacement and Cascades
+7.	Identify all matched positions.
+8.	Resolve any special-piece creation or activation.
+9.	Remove matched objects and update objectives.
+10.	Move remaining objects downward to fill empty positions.
+11.	Generate replacement objects at the top of each affected column.
+12.	Detect new matches and resolve them automatically.
+13.	Repeat until the board is stable, then check level completion and remaining moves.
+Prevent player input while swaps, clearing, gravity, replacement or cascades are resolving.
+3.5 Cascading Matches
+A cascade occurs when falling objects create another valid match without further player input. Award appropriate additional points and objective progress. Keep cascades satisfying but avoid unnecessarily long sequences.
+PART 4: MATCHING ALGORITHM AND GAME ENGINE
+4.1 Board Representation
+Represent the board as board[row][column]. Each cell should contain an object with properties such as id, type, specialType, row, column and animationState. Use a unique ID so an object can move between positions without losing its identity.
+{
+  id: 101,
+  type: "ruby",
+  specialType: null,
+  row: 2,
+  column: 4
+}
+4.2 Board Generation Algorithm
+14.	Read the level configuration.
+15.	Determine board dimensions and available crystal types.
+16.	Generate crystal positions.
+17.	Check horizontal and vertical matches.
+18.	Regenerate unwanted starting matches.
+19.	Check that at least one valid move exists.
+20.	If no valid move exists, regenerate or shuffle the board.
+21.	Present the stable board to the player.
+The initial board should not contain automatic matches unless a level deliberately introduces a scripted opening event.
+4.3 Match Detection Algorithm
+Horizontal detection: scan each row, count consecutive identical crystal types and record runs of three or more.
+Vertical detection: scan each column in the same way.
+Merge overlapping horizontal and vertical matches into one set of unique positions. Obstacles must not count as normal matching crystals. Special pieces must follow their own rules.
+4.4 Swap Validation Algorithm
+22.	Confirm that both objects exist and their positions are adjacent.
+23.	Check whether either position is locked.
+24.	Temporarily swap the objects.
+25.	Run the match detector.
+26.	If a valid match exists, accept the swap and consume one move.
+27.	Otherwise, reverse the swap without consuming a move.
+4.5 Match Resolution Sequence
+Phase	Operation
+A	Identify matches.
+B	Determine special-piece creation or activation.
+C	Remove normal matched pieces.
+D	Update objectives.
+E	Apply gravity.
+F	Generate replacement crystals.
+G	Detect cascades.
+H	Repeat until no matches remain.
+I	Check completion, failure and available moves.
+J	Return control to the player.
+
+4.6 Game State Machine
+Use a state machine to control input and animation sequencing. Recommended states:
+•	INITIALIZING
+•	IDLE
+•	SWAPPING
+•	VALIDATING
+•	MATCHING
+•	CLEARING
+•	FALLING
+•	REFILLING
+•	CASCADING
+•	CHECKING_OBJECTIVES
+•	VICTORY
+•	DEFEAT
+•	PAUSED
+Only IDLE should accept normal player swaps.
+4.7 Dead Board Detection
+A dead board has no adjacent swap that creates a valid match. Examine each horizontal and vertical adjacent pair, temporarily swap it, check for a match, and reverse the temporary swap. If no valid move exists, trigger a shuffle.
+Preserve remaining crystal types and special objects where possible. After shuffling, verify that at least one valid move exists and that the board has no unwanted initial matches.
+4.8 Algorithm Reliability
+•	No duplicate removal of a crystal.
+•	No negative move counts.
+•	No conflicting simultaneous animations.
+•	No accidental double input.
+•	No infinite cascade loops.
+•	No missing crystals or invalid coordinates.
+•	No duplicate objective updates.
+•	No level ending before resolution animations finish.
+Use a defensive maximum cascade threshold to prevent runaway processing, while ensuring ordinary legitimate cascades resolve correctly.
+PART 5: SPECIAL CRYSTALS AND POWER-UPS
+Energy Beam
+Created by matching four crystals in a line; clears an entire row.
+Vertical Surge
+Created by matching four crystals in a vertical line; clears an entire column.
+Prism Core
+Created by matching five crystals in a straight line; when combined with a crystal, clears normal crystals of that type.
+Nova Bomb
+Created through defined L-shaped or T-shaped matches; clears a surrounding area.
+5.1 Special Combinations
+Combination	Effect
+Energy Beam + Energy Beam	Clears one row and one column.
+Nova Bomb + Nova Bomb	Creates a larger area-clearing effect.
+Prism Core + Energy Beam	Transforms crystals of a selected type into beam pieces.
+Prism Core + Nova Bomb	Triggers a broad crystal-clearing effect.
+
+Give each combination an original visual animation and distinct sound.
+5.2 Booster System
+•	Hammer: removes one selected obstacle.
+•	Crystal Swap: exchanges two selected pieces.
+•	Energy Pulse: clears a small area.
+•	Extra Move: adds a limited number of moves.
+•	Shuffle: rearranges the board.
+Boosters should be optional assistance, not requirements for completing ordinary levels.
+PART 6: LEVEL OBJECTIVES AND GAME MODES
+Collection Levels
+Collect a specified number of a particular crystal type, such as 30 Sapphire Crystals.
+Clearing Levels
+Remove corrupted tiles by matching adjacent crystals or using special abilities.
+Rescue Levels
+Free trapped forest spirits by clearing designated spaces and guiding them towards the bottom of the board.
+Energy Levels
+Reach a target score within a specified move limit.
+Timed Levels
+Complete an objective within a time limit. Use as an optional variation, not the default mode.
+Obstacle Levels
+Introduce ice blocks, stone barriers, locked crystals, corrupted tiles, magical vines and multi-layer obstacles.
+6.1 Level Configuration
+•	Level number and world ID.
+•	Board dimensions and available crystal types.
+•	Available moves and optional timer.
+•	Target score and objective type/quantity.
+•	Obstacle layout and difficulty rating.
+•	Star thresholds and reward configuration.
+•	Tutorial instructions where needed.
+PART 7: DIFFICULTY AND LEVEL GENERATION ALGORITHM
+7.1 Difficulty Variables
+•	Number of objectives.
+•	Number of available moves.
+•	Number of obstacle layers.
+•	Number of restricted cells.
+•	Board layout.
+•	Objective combinations.
+•	Available crystal types.
+•	Special mechanic complexity.
+Avoid increasing every difficulty variable at the same time.
+7.2 Difficulty Categories
+Category	Design characteristics
+Beginner	Basic matching tutorials, simple collection goals, generous moves and few obstacles.
+Intermediate	Four-match opportunities, limited obstacles, more complex objectives and basic special combinations.
+Advanced	Multiple objectives, locked positions, complex board layouts and strategic decisions.
+Expert	Multiple obstacle layers, carefully designed objectives and complex special-piece combinations.
+
+7.3 Fair Adaptive Difficulty
+Use performance data to evaluate level balance. Possible indicators include attempts, completion rate, average moves remaining, time taken, booster usage and shuffle frequency.
+Use these measurements to improve future level configurations and identify frustrating or overly easy levels. Do not secretly manipulate crystal generation to force losses, punish players for refusing purchases, remove valid winning opportunities or create artificial near-victory situations to encourage spending.
+Difficulty changes should be transparent and based on tested level design.
+7.4 Level Testing
+28.	Generate a board using a defined random seed.
+29.	Find available valid moves.
+30.	Simulate moves and track objective progress.
+31.	Record whether the level can be completed.
+32.	Repeat across multiple random seeds.
+33.	Report completion rates and average moves used.
+34.	Supplement simulations with human playtesting.
+A technically solvable level may still feel confusing or frustrating. Human testing is essential.
+PART 8: PLAYER ENGAGEMENT AND REPLAYABILITY
+8.1 Core Gameplay Loop
+35.	Select a level.
+36.	View the objective.
+37.	Study the puzzle board.
+38.	Make strategic matches.
+39.	Create special crystals.
+40.	Trigger combinations.
+41.	Complete the objective.
+42.	Earn stars and rewards.
+43.	Unlock the next challenge.
+44.	Discover new environments and mechanics.
+8.2 Reward Feedback
+Player action	Feedback
+Three-piece match	Small visual burst and clear sound.
+Four-piece match	Special crystal creation.
+Five-piece match	Distinctive high-value effect.
+Large cascade	Escalating but controlled sound and animation.
+Objective completion	Objective indicator updates.
+Level completion	Victory celebration.
+New world unlocked	World discovery animation.
+
+Feedback should help players understand what happened. Avoid excessive screen shaking, flashing or unnecessarily loud effects.
+8.3 Star Rating System
+Players can earn up to three stars per level. One star is awarded for completing the objective; higher stars require reaching individually calibrated score thresholds. Three-star achievements may unlock recognition or optional cosmetic rewards.
+8.4 World Restoration
+Show visible changes in the world as players progress. In Emerald Valley, for example, trees regain colour, rivers glow, buildings are restored, characters return and new paths become accessible. This connects puzzle achievements to the wider adventure.
+8.5 Character Discovery
+Introduce memorable characters with a name, personality, visual identity, world connection, short dialogue and a role in the storyline. Keep dialogue brief and avoid interrupting gameplay.
+8.6 Daily Challenges
+•	Complete three collection levels.
+•	Create five special crystals.
+•	Achieve a three-star result.
+•	Complete a level without using boosters.
+Possible rewards include coins, cosmetic items, booster tokens and character decorations. Use reasonable grace periods or alternative earning opportunities. Missing a day must not destroy previously earned progress.
+8.7 Weekly Events
+•	Crystal Expedition: complete a sequence of themed objectives.
+•	Ancient Temple: solve a collection of more complex levels.
+•	Kingdom Restoration: contribute stars earned through regular gameplay towards a shared restoration goal.
+Events should add variety and optional goals, not require excessive playtime.
+8.8 Achievement System
+Achievement	Example condition
+First Discovery	Complete the first level.
+Crystal Collector	Collect 1,000 crystals.
+Master Keeper	Earn 30 three-star ratings.
+Cascade Expert	Create a five-stage cascade.
+World Explorer	Unlock three worlds.
+Obstacle Breaker	Clear 100 obstacles.
+
+8.9 Player-Friendly Engagement Rules
+•	Avoid forced advertisements.
+•	Avoid deceptive purchase prompts.
+•	Avoid punishment for taking breaks.
+•	Avoid pressure-based countdowns.
+•	Allow players to pause and exit.
+•	Explain reward rules clearly.
+•	Respect player privacy.
+•	Provide adjustable audio and visual settings.
+Long-term retention should come from enjoyable gameplay, meaningful progression and player trust.
+PART 9: REWARD AND CURRENCY SYSTEM
+9.1 Main Currency
+Crystal Coins are the primary in-game currency. Players earn them through level completion, achievements, optional challenges and world-restoration milestones. Coins may be used for optional boosters and cosmetic features.
+9.2 Secondary Rewards
+•	Crystal fragments.
+•	Character accessories.
+•	Decorative items.
+•	World restoration materials.
+9.3 Reward Balancing
+Store reward values in configuration files rather than hardcoding them across multiple systems.
+Reward event	Illustrative reward
+Level completion	20 coins
+One-star bonus	5 coins
+Two-star bonus	10 coins
+Three-star bonus	20 coins
+
+These are initial balancing examples and should be adjusted through playtesting.
+PART 10: USER INTERFACE AND EXPERIENCE
+Main Menu
+Game logo, Play/Continue, world selection, player profile, settings, achievements and optional daily challenges.
+Gameplay Interface
+Current level, remaining moves, score, target score, objective progress, puzzle board, booster controls and pause button.
+Victory Screen
+Victory message, stars earned, final score, coins earned, best score, replay and next-level options.
+Defeat Screen
+Objective not completed, final score, progress achieved, retry and return-to-map options.
+Pause Menu
+Resume, restart, sound settings, music settings and return to map.
+10.6 Visual Design
+•	Colourful, polished, friendly and magical.
+•	Consistent visual language across menus and levels.
+•	Readable on small screens.
+•	Distinct shapes and symbols for crystal types.
+•	Clear visual hierarchy that keeps the board as the focus.
+PART 11: MOBILE AND DESKTOP SUPPORT
+Feature	Mobile	Desktop
+Input	Touch	Mouse
+Selection	Tap	Click
+Swap	Swipe or tap-to-select	Drag or click-to-select
+Layout	Portrait-first	Wider layout or windowed
+Controls	Large touch targets	Pointer and optional keyboard navigation
+
+Use one codebase for both platforms. Make portrait mode the primary layout while allowing a wider desktop background and optional side panels.
+11.1 Responsive Design Requirements
+•	Use Phaser Scale Manager with FIT and CENTER_BOTH.
+•	Use logical coordinates rather than fixed physical pixels.
+•	Prevent accidental browser scrolling during board interaction.
+•	Support different screen aspect ratios.
+•	Respect mobile safe areas.
+•	Ensure buttons remain accessible and crystal shapes are not distorted.
+PART 12: TECHNICAL ARCHITECTURE
+12.1 Technology Stack
+Technology	Responsibility
+HTML5	Application structure.
+CSS3	Responsive layout and interface styling.
+JavaScript ES6	Gameplay systems and application logic.
+Phaser 3	2D rendering, scenes, input, animation and audio.
+Vite	Development server and production build.
+GitHub	Version control and source repository.
+GitHub Pages	Static hosting.
+LocalStorage	Initial player progress storage.
+
+12.2 Recommended Project Folder Structure
+crystal-frontier/
+├── index.html
+├── package.json
+├── vite.config.js
+├── public/
+│   └── assets/
+│       ├── images/
+│       │   ├── crystals/
+│       │   ├── backgrounds/
+│       │   ├── characters/
+│       │   ├── obstacles/
+│       │   └── interface/
+│       ├── audio/
+│       │   ├── music/
+│       │   └── effects/
+│       └── fonts/
+├── src/
+│   ├── main.js
+│   ├── scenes/
+│   │   ├── BootScene.js
+│   │   ├── PreloadScene.js
+│   │   ├── MenuScene.js
+│   │   ├── MapScene.js
+│   │   ├── GameScene.js
+│   │   └── ResultScene.js
+│   ├── systems/
+│   │   ├── BoardManager.js
+│   │   ├── MatchDetector.js
+│   │   ├── SwapManager.js
+│   │   ├── GravityManager.js
+│   │   ├── SpecialPieceManager.js
+│   │   ├── ObjectiveManager.js
+│   │   ├── ScoreManager.js
+│   │   ├── LevelManager.js
+│   │   ├── RewardManager.js
+│   │   ├── SaveManager.js
+│   │   ├── DifficultyManager.js
+│   │   └── MoveFinder.js
+│   ├── entities/
+│   │   ├── Crystal.js
+│   │   └── Obstacle.js
+│   ├── data/
+│   │   ├── levels.js
+│   │   ├── worlds.js
+│   │   └── config.js
+│   ├── ui/
+│   │   ├── HUD.js
+│   │   ├── LevelPopup.js
+│   │   ├── PauseMenu.js
+│   │   └── SettingsMenu.js
+│   └── styles/
+│       └── main.css
+└── README.md
+12.3 System Responsibilities
+Module	Responsibility
+BoardManager	Board creation, cell positions and crystal placement.
+MatchDetector	Horizontal and vertical match identification.
+SwapManager	Crystal swapping and validation.
+GravityManager	Crystal movement and replacement.
+SpecialPieceManager	Creation and activation of special pieces.
+ObjectiveManager	Collection, clearing and rescue objective tracking.
+ScoreManager	Points, bonuses and star ratings.
+LevelManager	Level loading and progression.
+RewardManager	Reward calculation and distribution.
+SaveManager	Saving and restoring player progress.
+DifficultyManager	Level balancing data and evaluation.
+MoveFinder	Detection of remaining legal moves.
+
+PART 13: PLAYER DATA AND SAVE SYSTEM
+The first release should use browser LocalStorage. Save progress after completing levels, unlocking levels, receiving rewards, changing settings and earning achievements.
+const playerData = {
+  username: "Player",
+  coins: 100,
+  currentWorld: 1,
+  currentLevel: 1,
+  unlockedLevels: [1],
+  completedLevels: [],
+  stars: 0,
+  boosters: {
+    energyBeam: 2,
+    novaBomb: 1
+  },
+  settings: {
+    sound: true,
+    music: true
+  }
+};
+ 
+localStorage.setItem(
+  "crystalFrontierSave",
+  JSON.stringify(playerData)
+);
+Important limitation: LocalStorage is browser-specific and does not synchronise progress between devices. Cloud saving requires a backend and appropriate account authentication.
+PART 14: PERFORMANCE AND OPTIMISATION
+45.	Use compressed WebP images where appropriate.
+46.	Avoid oversized image assets.
+47.	Reuse game objects.
+48.	Use object pooling for frequently created effects.
+49.	Load world-specific assets when needed.
+50.	Avoid unnecessary background processing.
+51.	Keep animations efficient.
+52.	Avoid excessive particle effects.
+53.	Minimise memory consumption.
+54.	Test on real mobile browsers.
+Keep the first version a lightweight 2D game. A 3D rendering engine is unnecessary for this concept.
+PART 15: TESTING AND QUALITY ASSURANCE
+15.1 Puzzle Tests
+•	Horizontal matching.
+•	Vertical matching.
+•	Three-, four- and five-piece matches.
+•	L-shaped and T-shaped matches.
+•	Overlapping matches.
+•	Cascading matches.
+•	Special-piece combinations.
+15.2 Board Tests
+•	Initial board generation.
+•	Invalid swap reversal.
+•	Gravity and replacement.
+•	No-valid-move detection.
+•	Board shuffle.
+•	Obstacle interactions.
+15.3 Progression Tests
+•	Level unlocking.
+•	Star calculations.
+•	Reward distribution.
+•	Saving and loading.
+•	Level restart.
+•	Victory and defeat conditions.
+15.4 Device Tests
+•	Android Chrome.
+•	Mobile Firefox where supported.
+•	Desktop Chrome.
+•	Desktop Firefox.
+•	Desktop Edge.
+15.5 Reliability Requirements
+•	Never lose a crystal during gravity resolution.
+•	Never accept conflicting simultaneous swaps.
+•	Never count a match twice.
+•	Never award duplicate rewards.
+•	Never consume moves for invalid swaps.
+•	Never become permanently stuck during a cascade.
+•	Protect saved progress during normal gameplay.
+PART 16: DEVELOPMENT ROADMAP
+PHASE 1: FOUNDATION
+•	Create the project.
+•	Install Node.js, VS Code, Phaser and Vite.
+•	Create the initial game scene.
+•	Configure responsive scaling.
+Deliverable: A working game window.
+PHASE 2: CORE PUZZLE ENGINE
+•	Create the 8 × 8 board.
+•	Create six crystal types.
+•	Implement matching detection.
+•	Implement swapping and invalid move reversal.
+•	Implement gravity, replacement and cascades.
+•	Implement dead-board detection.
+Deliverable: A functional match-three prototype.
+PHASE 3: GAMEPLAY SYSTEMS
+•	Add scoring and move counters.
+•	Add objectives.
+•	Add special crystals and obstacles.
+•	Add victory and defeat conditions.
+Deliverable: A complete playable puzzle level.
+PHASE 4: ART AND ANIMATION
+•	Create original crystal illustrations and backgrounds.
+•	Add character artwork.
+•	Add special-piece and particle effects.
+•	Add sound effects and background music.
+Deliverable: A visually polished game.
+PHASE 5: PROGRESSION
+•	Create world map and level selection.
+•	Add star ratings, rewards and achievements.
+•	Add player progress and saving.
+Deliverable: A complete progression loop.
+PHASE 6: USER EXPERIENCE
+•	Build main menu, HUD, victory and defeat screens.
+•	Build pause menu, settings and tutorial.
+•	Optimise mobile and desktop interfaces.
+Deliverable: A complete player experience.
+PHASE 7: TESTING
+•	Run automated puzzle tests.
+•	Balance levels.
+•	Test touch and mouse input.
+•	Test responsive layouts.
+•	Optimise performance and fix bugs.
+Deliverable: A stable release candidate.
+PHASE 8: DEPLOYMENT
+•	Configure Vite production build.
+•	Configure GitHub repository and Actions.
+•	Publish the dist directory.
+•	Test the public URL.
+Deliverable: Crystal Frontier Version 1.0 online.
+PART 17: GITHUB DEPLOYMENT
+17.1 Initial Installation
+Install Node.js from https://nodejs.org/
+npm create vite@latest crystal-frontier -- --template vanilla
+cd crystal-frontier
+npm install
+npm install phaser
+npm run dev
+17.2 GitHub Setup
+55.	Create a GitHub account.
+56.	Create a public repository named crystal-frontier.
+57.	Push the project code to the repository.
+58.	Configure the Vite base path for the repository URL.
+59.	Configure GitHub Actions.
+60.	Build the production version.
+61.	Deploy the dist directory using GitHub Pages.
+62.	Test the public game URL.
+GitHub Pages is suitable for the first release because the game can run in the browser. It does not provide a database or server-side player authentication.
+Official Vite deployment guide: https://vite.dev/guide/static-deploy.html#github-pages
+PART 18: VERSION 1.0 FEATURE REQUIREMENTS
+•	One fully developed world.
+•	Approximately 20 playable levels.
+•	Six crystal types.
+•	An 8 × 8 board.
+•	Matching algorithm.
+•	Gravity and cascading.
+•	Four basic special-piece categories.
+•	Special-piece combinations.
+•	At least four objective types.
+•	Basic obstacles.
+•	Scoring and three-star ratings.
+•	Coin rewards.
+•	Player progression and level selection.
+•	Save system.
+•	Main menu and settings.
+•	Victory and defeat screens.
+•	Sound effects.
+•	Responsive mobile and desktop support.
+•	GitHub Pages deployment.
+Release one stable world first. Expand the number of worlds and features after Version 1.0 is reliable.
+PART 19: FUTURE EXPANSION
+Version	Planned additions
+1.1	More levels, new obstacles, achievements and character dialogue.
+1.2	Second world, new special abilities, environments and music.
+1.3	Daily challenges, weekly events, cosmetic rewards and character collection.
+2.0	Additional worlds, cloud saving, player accounts, cross-device progression and optional community features.
+
+Online multiplayer should only be introduced after the single-player game is stable and a suitable backend exists.
+PART 20: FINAL DEVELOPMENT DIRECTIVES
+63.	Build the game in modular systems.
+64.	Keep the puzzle engine independent from the interface.
+65.	Use original game artwork and identity.
+66.	Test every major mechanic before adding another.
+67.	Do not generate the entire game in one unverified code dump.
+68.	Keep mobile performance a priority.
+69.	Use configuration files for levels and balancing.
+70.	Keep the game playable offline after its assets have loaded.
+71.	Make progress saving reliable.
+72.	Make every level understandable.
+73.	Make difficulty challenging but fair.
+74.	Ensure the board always has a valid move or a functioning shuffle system.
+75.	Provide clear feedback for important player actions.
+76.	Never use hidden algorithms to deliberately frustrate players into purchases.
+77.	Prioritise game quality over feature quantity.
+THE FINAL VISION
+Crystal Frontier should become a recognisable puzzle-adventure experience. It should combine the accessibility of casual mobile puzzle games with the discovery, progression and world-building of an adventure game.
+Players should return because they enjoy solving puzzles, mastering new mechanics, appreciating the visual experience, restoring kingdoms, discovering worlds and earning achievements.
+The technical foundation must make it possible to introduce new worlds, obstacles, characters, mechanics and levels without rebuilding the entire game.
+THE FIRST DEVELOPMENT TARGET
+ONE BEAUTIFULLY DESIGNED, FULLY FUNCTIONAL AND THOROUGHLY TESTED MATCH-3 LEVEL.
+
+END OF MASTER GAME DESIGN DOCUMENT
+Crystal Frontier • Version 1.0
